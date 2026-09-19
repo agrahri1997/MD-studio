@@ -1602,7 +1602,9 @@ function App() {
                       autocompletion: false,
                       searchKeymap: true,
                     }}
-                    onChange={(v) => update({ source: v })}
+                    onChange={(v) => {
+                      if (v !== doc.source) update({ source: v });
+                    }}
                   />
                   {!doc.source && (
                     <div className="empty-hint">
