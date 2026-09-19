@@ -1,0 +1,24 @@
+{
+  "name": "MD Studio · ForgeFlow AI",
+  "short_name": "MD Studio",
+  "description": "A local-first Markdown publishing studio for turning Markdown into beautifully formatted documents and PDFs.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#32725a",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/md studio logo and fevicon.png",
+      "sizes": "1774x887",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

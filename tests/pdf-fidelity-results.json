@@ -1,0 +1,53 @@
+{
+  "long": {
+    "pages": 59,
+    "size": [
+      595.9199829101562,
+      842.8800048828125
+    ],
+    "headings": 70,
+    "codeLines": 490,
+    "tableRows": 420
+  },
+  "two-column": {
+    "pages": 9,
+    "size": [
+      595.9199829101562,
+      842.8800048828125
+    ],
+    "entries": 16,
+    "codeSnippets": 16,
+    "tableRows": 16,
+    "hindi": true,
+    "footnote": true
+  },
+  "landscape-columns": {
+    "pages": 15,
+    "size": [
+      792.0,
+      612.0
+    ],
+    "entries": 16,
+    "codeSnippets": 16,
+    "tableRows": 16,
+    "hindi": true,
+    "footnote": true
+  },
+  "fidelity": {
+    "pages": 3,
+    "size": [
+      612.0,
+      792.0
+    ]
+  },
+  "pagebreak": {
+    "pages": 2,
+    "size": [
+      595.9199829101562,
+      842.8800048828125
+    ],
+    "manualPageBreak": true,
+    "embeddedImage": true,
+    "expandedDetails": true
+  }
+}

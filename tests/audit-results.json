@@ -1,0 +1,48 @@
+{
+  "accessibility": [
+    {
+      "name": "Desktop light editor",
+      "violations": []
+    },
+    {
+      "name": "Desktop dark editor",
+      "violations": []
+    },
+    {
+      "name": "Themes",
+      "violations": []
+    },
+    {
+      "name": "Layout",
+      "violations": []
+    },
+    {
+      "name": "Custom CSS",
+      "violations": []
+    },
+    {
+      "name": "Rename dialog",
+      "violations": []
+    },
+    {
+      "name": "Mobile editor",
+      "violations": []
+    }
+  ],
+  "edgeCases": {
+    "shortcutModifiesSourceInRenameDialog": false,
+    "hiddenTextCSS": {
+      "fontSize": "14.6667px",
+      "notices": 1,
+      "status": "3 checks to review\n99%\nFit"
+    },
+    "blockedStorage": {
+      "errors": [],
+      "editorCount": 1
+    },
+    "twoTabEditing": {
+      "tabARetained": true,
+      "tabBRetained": true
+    }
+  }
+}

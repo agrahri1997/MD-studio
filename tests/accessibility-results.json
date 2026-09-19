@@ -1,0 +1,58 @@
+[
+  {
+    "name": "Light workspace",
+    "violations": []
+  },
+  {
+    "name": "Dark workspace",
+    "violations": []
+  },
+  {
+    "name": "Themes",
+    "violations": []
+  },
+  {
+    "name": "Layout",
+    "violations": []
+  },
+  {
+    "name": "CSS editor",
+    "violations": []
+  },
+  {
+    "name": "Command palette",
+    "violations": []
+  },
+  {
+    "name": "Version history",
+    "violations": []
+  },
+  {
+    "name": "Recovery dialog",
+    "violations": []
+  },
+  {
+    "name": "Rename dialog",
+    "violations": []
+  },
+  {
+    "name": "PDF proof reader",
+    "violations": []
+  },
+  {
+    "name": "Phone editor",
+    "violations": []
+  },
+  {
+    "name": "Phone quick actions",
+    "violations": []
+  },
+  {
+    "name": "Phone document preview",
+    "violations": []
+  },
+  {
+    "name": "Phone export menu",
+    "violations": []
+  }
+]

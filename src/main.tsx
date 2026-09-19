@@ -1,0 +1,2200 @@
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useMemo,
+  lazy,
+  Suspense,
+} from "react";
+import { createRoot } from "react-dom/client";
+import CodeMirror, {
+  EditorView,
+  type ReactCodeMirrorRef,
+} from "@uiw/react-codemirror";
+import { markdown } from "@codemirror/lang-markdown";
+import { undo, redo } from "@codemirror/commands";
+import { openSearchPanel } from "@codemirror/search";
+import {
+  FileText,
+  Plus,
+  Upload,
+  ChevronDown,
+  ChevronRight,
+  Check,
+  CheckCheck,
+  ArrowUpRight,
+  MoreHorizontal,
+  Search,
+  PanelLeft,
+  Columns2,
+  Eye,
+  Code2,
+  Settings2,
+  Download,
+  Undo2,
+  Redo2,
+  Bold,
+  Italic,
+  Heading,
+  Link,
+  Image,
+  List,
+  ListOrdered,
+  Quote,
+  Table,
+  Minus,
+  Maximize2,
+  Sun,
+  Moon,
+  Keyboard,
+  HelpCircle,
+  Copy,
+  Trash2,
+  Pencil,
+  X,
+  FileDown,
+  Package,
+  Printer,
+  BookOpen,
+  ShieldCheck,
+  Clock,
+  AlignLeft,
+  FolderOpen,
+  Leaf,
+  ArrowRight,
+  ArrowLeft,
+  GripVertical,
+  AlertTriangle,
+  Loader2,
+  CheckCircle2,
+  Menu,
+  Palette,
+  Type,
+  RefreshCw,
+  History,
+  Command,
+  ScanLine,
+  Home,
+} from "lucide-react";
+
+import {
+  defaults,
+  themes,
+  sample,
+  render,
+  docCSS,
+  paperDimensions,
+  restoreSettings,
+  exportHTML,
+  type Settings,
+} from "./document";
+import "./style.css";
+import DesignPanel, { type DesignSection } from "./DesignPanel";
+import { compileCSS } from "./custom-css";
+import { themeSettings } from "./themes";
+import "./responsive.css";
+const PDFPreview = lazy(() => import("./PDFPreview"));
+import {
+  useWorkspace,
+  readPreference,
+  writePreference,
+  type Doc,
+} from "./workspace";
+import {
+  CommandPalette,
+  HistoryPanel,
+  TrashPanel,
+  type StudioCommand,
+} from "./Workflow";
+import "./quality.css";
+import { WorkspaceHome } from "./WorkspaceHome";
+import "./workspace-home.css";
+import {
+  createPDF,
+  createSourceBundle,
+  downloadBlob,
+  safeFilename,
+} from "./export-service";
+const makeDoc = (name = "Untitled document", source = ""): Doc => ({
+  id: crypto.randomUUID(),
+  name,
+  source,
+  settings: { ...defaults },
+  updated: Date.now(),
+});
+function initial(): Doc[] {
+  try {
+    const v = JSON.parse(readPreference("md-studio-documents", "null"));
+    if (
+      Array.isArray(v) &&
+      v.some(
+        (d) => typeof d?.source === "string" && typeof d?.name === "string",
+      )
+    )
+      return v
+        .filter(
+          (d) => typeof d?.source === "string" && typeof d?.name === "string",
+        )
+        .map((d) => ({ ...d, settings: restoreSettings(d.settings) }));
+  } catch {}
+  return [
+    makeDoc("The thoughtful workspace", sample),
+    makeDoc(
+      "Project notes",
+      "# Project notes\n\n## The big picture\n\nA home for the ideas that are still taking shape.\n\n- [ ] Define the problem\n- [ ] Explore the possibilities\n- [ ] Share the first draft\n",
+    ),
+    makeDoc(
+      "Getting started",
+      "# Welcome to MD Studio\n\nYour words, beautifully presented.\n\n## Write\n\nUse the editor to write Markdown. Changes appear in the preview as you type.\n\n## Design\n\nChoose a document theme, then adjust typography, color, and page settings.\n\n## Share\n\nDownload the original Markdown or export a print-ready PDF. Your documents are saved in this browser.\n\n> Tip: Press Ctrl or ⌘ + F to find and replace.\n",
+    ),
+  ];
+}
+function App() {
+  const workspace = useWorkspace(initial);
+  const { docs, setDocs } = workspace;
+  const [id, setId] = useState(
+    () => readPreference("md-studio-active") || docs[0].id,
+  );
+  const doc = docs.find((d) => d.id === id) || docs[0];
+  const settings = doc.settings;
+  const [dark, setDark] = useState(
+    () => readPreference("md-studio-dark") === "true",
+  );
+  const [side, setSide] = useState(() => window.innerWidth > 1100);
+  const [hubView, setHubView] = useState<"editor" | "hub">("editor");
+  const [sideTab, setSideTab] = useState("Documents");
+  const [query, setQuery] = useState("");
+  const [tab, setTab] = useState("editor");
+  const [view, setView] = useState(() =>
+    innerWidth <= 600 ? "editor" : "split",
+  );
+  const [designSection, setDesignSection] = useState<DesignSection>("Themes");
+  const [fitPreview, setFitPreview] = useState(true);
+  const [isCompact, setIsCompact] = useState(() => innerWidth <= 1100);
+  const [isPhone, setIsPhone] = useState(() => innerWidth <= 600);
+  const [zoom, setZoom] = useState(() =>
+    innerWidth < 760 ? Math.floor(((innerWidth - 62) / 650) * 100) : 85,
+  );
+  const [split, setSplit] = useState(46);
+  const [menu, setMenu] = useState(false);
+  const [docMenu, setDocMenu] = useState("");
+  const [docMenuPosition, setDocMenuPosition] = useState({ top: 0, left: 0 });
+  const [modal, setModal] = useState("");
+  const [toast, setToast] = useState("");
+  const saved = workspace.status === "saved";
+  const [focusMode, setFocusMode] = useState(false);
+  const focusContext = useRef({ tab: "editor", view: "split" });
+  function enterFocus() {
+    focusContext.current = { tab, view };
+    setFocusMode(true);
+    setTab("editor");
+    setView("editor");
+  }
+  function exitFocus() {
+    setFocusMode(false);
+    setTab(focusContext.current.tab);
+    setView(focusContext.current.view);
+  }
+  const [exportStage, setExportStage] = useState("");
+  const exportController = useRef<AbortController | null>(null);
+  const [cancelled, setCancelled] = useState(false);
+  const [drag, setDrag] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [broken, setBroken] = useState<string[]>([]);
+  const [pdfUrl, setPdfUrl] = useState("");
+  const [rename, setRename] = useState("");
+  const editor = useRef<ReactCodeMirrorRef>(null);
+  const upload = useRef<HTMLInputElement>(null);
+  const cssUpload = useRef<HTMLInputElement>(null);
+  const preview = useRef<HTMLDivElement>(null);
+  const work = useRef<HTMLDivElement>(null);
+  const editorPanel = useRef<HTMLDivElement>(null);
+
+  const html = useMemo(() => render(doc.source), [doc.source]);
+  const dimension = paperDimensions(settings);
+  const pageWidth = (dimension.width * 96) / 25.4;
+  const pageHeight = (dimension.height * 96) / 25.4;
+  const customStyles = useMemo(
+    () => compileCSS(settings.customCSS),
+    [settings.customCSS],
+  );
+  const documentStyles = useMemo(() => docCSS(settings), [settings]);
+  const presentation = useMemo(
+    () => exportHTML(html, settings, doc.name),
+    [html, settings, doc.name],
+  );
+  useEffect(() => {
+    const compact = matchMedia("(max-width:1100px)"),
+      phone = matchMedia("(max-width:600px)");
+    const syncCompact = () => {
+      setIsCompact(compact.matches);
+      setSide(!compact.matches);
+    };
+    const syncPhone = () => {
+      setIsPhone(phone.matches);
+      if (phone.matches) setView((v) => (v === "split" ? "editor" : v));
+    };
+    compact.addEventListener("change", syncCompact);
+    phone.addEventListener("change", syncPhone);
+    return () => {
+      compact.removeEventListener("change", syncCompact);
+      phone.removeEventListener("change", syncPhone);
+    };
+  }, []);
+  useEffect(() => {
+    const el = preview.current;
+    if (!el || !fitPreview) return;
+    const measure = () => {
+      const css = getComputedStyle(el);
+      const available =
+        el.clientWidth -
+        parseFloat(css.paddingLeft) -
+        parseFloat(css.paddingRight);
+      if (available > 0)
+        setZoom(
+          Math.max(
+            15,
+            Math.min(120, Math.floor((available / pageWidth) * 100)),
+          ),
+        );
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    measure();
+    return () => observer.disconnect();
+  }, [view, tab, fitPreview, pageWidth, isPhone, workspace.ready]);
+  const words = doc.source.trim() ? doc.source.trim().split(/\s+/u).length : 0;
+  const reading = Math.max(1, Math.ceil(words / 220));
+  const outline = useMemo(() => {
+    const el = document.createElement("div");
+    el.innerHTML = html;
+    return Array.from(el.querySelectorAll("h1,h2,h3,h4,h5,h6")).map((h) => ({
+      text: h.textContent || "",
+      level: Number(h.tagName[1]),
+      id: h.id,
+    }));
+  }, [html]);
+  const warnings = useMemo(() => {
+    const a: string[] = [];
+    if ((doc.source.match(/^\s*```/gm) || []).length % 2)
+      a.push("A code fence is not closed.");
+    outline.forEach((h, i) => {
+      if (i && h.level > outline[i - 1].level + 1)
+        a.push(`Heading level skipped: ${h.text}`);
+    });
+    const links = [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+    const root = document.createElement("div");
+    root.innerHTML = html;
+    const ids = new Set(
+      Array.from(root.querySelectorAll("[id]")).map((el) => "#" + el.id),
+    );
+    links
+      .filter((l) => l.startsWith("#") && l.length > 1 && !ids.has(l))
+      .forEach((l) => a.push(`Missing anchor: ${l}`));
+    links
+      .filter((l) => !l || /^https?:\/$/.test(l))
+      .forEach(() => a.push("A link has an incomplete destination."));
+    return [
+      ...new Set([
+        ...a,
+        ...(settings.cssEnabled && customStyles.error
+          ? [`Custom CSS: ${customStyles.error}`]
+          : []),
+        ...(settings.cssEnabled ? customStyles.notices : []),
+        ...broken.map((x) => `Image could not be loaded: ${x}`),
+      ]),
+    ];
+  }, [doc.source, html, outline, broken, customStyles, settings.cssEnabled]);
+  function notify(s: string) {
+    setToast(s);
+  }
+  useEffect(() => {
+    if (toast) {
+      const t = setTimeout(() => setToast(""), 4000);
+      return () => clearTimeout(t);
+    }
+  }, [toast]);
+  useEffect(() => {
+    writePreference("md-studio-active", doc.id);
+    setBroken([]);
+  }, [doc.id]);
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    writePreference("md-studio-dark", String(dark));
+  }, [dark]);
+  useEffect(() => setBroken([]), [html]);
+  useEffect(() => {
+    if (workspace.conflict) {
+      setId(workspace.conflict.id);
+      notify(
+        "Another tab changed this document. No edits were overwritten; your preserved version is selected.",
+      );
+    }
+  }, [workspace.conflict]);
+  useEffect(() => {
+    if (!modal) return;
+    const prior = document.activeElement as HTMLElement;
+    const trap = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const items = Array.from(
+        document.querySelectorAll<HTMLElement>(
+          '.modal button:not(:disabled),.modal input:not(:disabled),.modal select:not(:disabled),.modal textarea,.modal a[href],.modal [tabindex="0"]',
+        ),
+      ).filter((el) => el.getClientRects().length > 0);
+      if (!items.length) return;
+      const first = items[0],
+        last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    const t = setTimeout(() => {
+      const target = document.querySelector<HTMLElement>(
+        ".modal input:not([type=checkbox]),.modal textarea",
+      );
+      (target || document.querySelector<HTMLElement>(".modal button"))?.focus();
+    }, 30);
+    document.addEventListener("keydown", trap);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener("keydown", trap);
+      prior?.focus();
+    };
+  }, [modal]);
+  function update(p: Partial<Doc>) {
+    setDocs((ds) =>
+      ds.map((d) =>
+        d.id === doc.id ? { ...d, ...p, updated: Date.now() } : d,
+      ),
+    );
+  }
+  function configure(p: Partial<Settings>) {
+    update({ settings: { ...settings, ...p } });
+  }
+  function newDocument() {
+    const d = makeDoc();
+    setDocs((ds) => [d, ...ds]);
+    setId(d.id);
+    setHubView("editor");
+    setTab("editor");
+    setModal("");
+    setTimeout(() => editor.current?.view?.focus(), 100);
+  }
+  async function importFiles(files: FileList | File[] | null) {
+    if (!files?.length) return;
+    let all: File[];
+    try {
+      const { expandImports } = await import("./import-project");
+      all = await expandImports(Array.from(files));
+    } catch (e) {
+      notify(
+        e instanceof Error ? e.message : "Could not read this project archive.",
+      );
+      if (upload.current) upload.current.value = "";
+      return;
+    }
+    const markdownFiles = all.filter((f) =>
+        /\.(md|markdown|txt)$/i.test(f.name),
+      ),
+      styles = all.filter((f) => /\.css$/i.test(f.name)),
+      manifests = all.filter((f) => /\.studio\.json$/i.test(f.name));
+    const text = async (f: File, limit: number) => {
+      if (f.size > limit)
+        throw Error(
+          `${f.name} exceeds the ${limit === 100000 ? "100 KB stylesheet" : "8 MB document"} limit.`,
+        );
+      return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
+        await f.arrayBuffer(),
+      );
+    };
+    const key = (name: string) =>
+      name
+        .replace(/(?:\.studio\.json|\.(md|markdown|txt|css))$/i, "")
+        .toLowerCase();
+    try {
+      if (!markdownFiles.length) {
+        if (styles.length !== 1)
+          return notify(
+            "Select Markdown files, or one CSS file to style the current document.",
+          );
+        configure({
+          customCSS: await text(styles[0], 100000),
+          cssEnabled: true,
+        });
+        setTab("design");
+        setDesignSection("CSS");
+        notify(`Applied ${styles[0].name} to ${doc.name}. Markdown unchanged.`);
+        return;
+      }
+      const imported: Doc[] = [];
+      const used = new Set<string>();
+      let paired = 0;
+      for (const f of markdownFiles) {
+        const d = makeDoc(
+          f.name.replace(/\.(md|markdown|txt)$/i, ""),
+          await text(f, 8 * 1024 * 1024),
+        );
+        const manifest = manifests.find((m) => key(m.name) === key(f.name));
+        if (manifest) {
+          const data = JSON.parse(await text(manifest, 300000));
+          if (data.app !== "MD Studio")
+            throw Error(
+              "Unrecognized design manifest. Import Markdown and CSS without this JSON file.",
+            );
+          d.settings = restoreSettings(data.settings);
+        }
+        const stylesheet =
+          styles.find((c) => key(c.name) === key(f.name)) ||
+          (styles.length === 1 ? styles[0] : undefined);
+        if (stylesheet) {
+          d.settings.customCSS = await text(stylesheet, 100000);
+          if (!manifest) d.settings.cssEnabled = true;
+          paired++;
+          used.add(stylesheet.name);
+        }
+        imported.push(d);
+      }
+      setDocs((ds) => [...imported, ...ds]);
+      setId(imported[0].id);
+      setHubView("editor");
+      setModal("");
+      if (paired) {
+        setTab("design");
+        setDesignSection("CSS");
+      } else {
+        setTab("editor");
+      }
+      const skipped = styles.length - used.size;
+      notify(
+        `${imported.length} document${imported.length > 1 ? "s" : ""} imported${paired ? ` · ${paired} with CSS` : ""}. Source unchanged.${skipped ? ` ${skipped} unmatched stylesheets not attached.` : ""}`,
+      );
+    } catch (e) {
+      notify(
+        e instanceof Error
+          ? e.message
+          : "Import failed. Please choose a UTF-8 Markdown or CSS file.",
+      );
+    } finally {
+      if (upload.current) upload.current.value = "";
+      if (cssUpload.current) cssUpload.current.value = "";
+    }
+  }
+  const download = downloadBlob;
+  const filename = safeFilename(doc.name);
+  function exportMD() {
+    download(
+      new Blob([doc.source], { type: "text/markdown;charset=utf-8" }),
+      filename + ".md",
+    );
+    setMenu(false);
+    notify("Original Markdown downloaded.");
+  }
+  function exportCSS() {
+    download(
+      new Blob([settings.customCSS], { type: "text/css;charset=utf-8" }),
+      filename + ".css",
+    );
+    notify("Original custom CSS downloaded.");
+  }
+  async function sourceBundle(pdf?: Blob) {
+    const signal = exportController.current?.signal;
+    const blob = await createSourceBundle(doc, pdf, signal);
+    signal?.throwIfAborted();
+    download(blob, filename + (pdf ? "" : "-source") + ".zip");
+    notify(
+      pdf
+        ? "Markdown, PDF, CSS & design settings downloaded."
+        : "Project backup downloaded. Reimport the ZIP directly to continue editing.",
+    );
+  }
+  async function pdfBlob(signal: AbortSignal) {
+    if (settings.cssEnabled && customStyles.error)
+      throw Error(
+        "Fix the custom CSS syntax error or pause custom CSS before exporting.",
+      );
+    return createPDF({
+      html: presentation,
+      css: documentStyles,
+      settings,
+      signal,
+      onProgress: setExportStage,
+    });
+  }
+  async function exportFile(type: string) {
+    if (exportController.current) return;
+    setMenu(false);
+    if (type === "md") return exportMD();
+    const controller = new AbortController();
+    exportController.current = controller;
+    setBusy(true);
+    setCancelled(false);
+    setExportStage("Preparing document…");
+    try {
+      if (type === "source") {
+        setExportStage("Packaging source files…");
+        await sourceBundle();
+        return;
+      }
+      const pdf = await pdfBlob(
+        AbortSignal.any([controller.signal, AbortSignal.timeout(60000)]),
+      );
+      controller.signal.throwIfAborted();
+      if (type === "preview") {
+        if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+        setPdfUrl(URL.createObjectURL(pdf));
+        setModal("pdf");
+      } else if (type === "zip") {
+        setExportStage("Packaging your files…");
+        await sourceBundle(pdf);
+      } else {
+        download(pdf, filename + ".pdf");
+        notify("Your PDF is ready.");
+      }
+    } catch (e) {
+      notify(
+        controller.signal.aborted
+          ? "Export cancelled. Your document is unchanged."
+          : e instanceof Error && e.name === "TimeoutError"
+            ? "Export timed out. Try a smaller document or retry."
+            : e instanceof Error
+              ? e.message
+              : "Export failed. Please try again.",
+      );
+    } finally {
+      setBusy(false);
+      exportController.current = null;
+      setExportStage("");
+    }
+  }
+  function insert(before: string, after = "", fallback = "text") {
+    const v = editor.current?.view;
+    if (!v) return;
+    const { from, to } = v.state.selection.main;
+    const selected = v.state.sliceDoc(from, to) || fallback;
+    v.dispatch({
+      changes: { from, to, insert: before + selected + after },
+      selection: {
+        anchor: from + before.length,
+        head: from + before.length + selected.length,
+      },
+    });
+    v.focus();
+  }
+  function formatTable() {
+    const lines = doc.source.split("\n");
+    let found = false;
+    let fenced = false;
+    const result = lines
+      .map((l) => {
+        if (/^\s*(```|~~~)/.test(l)) {
+          fenced = !fenced;
+          return l;
+        }
+        if (
+          !fenced &&
+          !l.includes("\\|") &&
+          !l.includes("`") &&
+          l.trim().startsWith("|")
+        ) {
+          found = true;
+          return (
+            "| " +
+            l
+              .trim()
+              .replace(/^\||\|$/g, "")
+              .split("|")
+              .map((c) => c.trim())
+              .join(" | ") +
+            " |"
+          );
+        }
+        return l;
+      })
+      .join("\n");
+    if (found) {
+      update({ source: result });
+      notify("Table spacing normalized. Cell contents preserved.");
+    } else
+      insert(
+        "\n| Heading | Heading |\n| --- | --- |\n| ",
+        " | Value |\n",
+        "Value",
+      );
+  }
+  function selectTheme(t: string) {
+    configure(themeSettings(t));
+  }
+  useEffect(() => {
+    const listener = (e: KeyboardEvent) => {
+      const mod = e.ctrlKey || e.metaKey;
+      if (e.key === "Escape") {
+        setModal("");
+        setMenu(false);
+        setDocMenu("");
+        if (focusMode) exitFocus();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setModal(modal === "commands" ? "" : "commands");
+        return;
+      }
+      if (modal) return;
+      const target = e.target as HTMLElement;
+      const inEditor =
+        !!editor.current?.view?.hasFocus && target.closest(".cm-editor");
+      const inField =
+        target.closest("input,textarea,select,[contenteditable=true]") &&
+        !inEditor;
+      if (inField) return;
+      if (mod && e.altKey && e.key.toLowerCase() === "n") {
+        e.preventDefault();
+        newDocument();
+      }
+      if (mod && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        exportMD();
+      }
+      if (inEditor && mod && e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        insert("**", "**");
+      }
+      if (inEditor && mod && e.key.toLowerCase() === "i") {
+        e.preventDefault();
+        insert("*", "*");
+      }
+      if (mod && e.shiftKey && e.key.toLowerCase() === "e" && !busy) {
+        e.preventDefault();
+        void exportFile("pdf");
+      }
+    };
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  });
+  function resize(e: React.PointerEvent) {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const el = work.current!;
+    const move = (ev: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      setSplit(
+        Math.min(
+          70,
+          Math.max(
+            25,
+            (innerWidth > 600 && innerWidth < 900
+              ? (ev.clientY - r.top) / r.height
+              : (ev.clientX - r.left) / r.width) * 100,
+          ),
+        ),
+      );
+    };
+    const end = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+  }
+  function jump(text: string, anchor: string) {
+    document
+      .querySelector(".paper #" + CSS.escape(anchor))
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const v = editor.current?.view;
+    const index = outline.findIndex((h) => h.id === anchor);
+    const occurrence = outline
+      .slice(0, index)
+      .filter((h) => h.text === text).length;
+    const matches = [...doc.source.matchAll(/^#{1,6}\s+(.+)$/gm)].filter(
+      (m) => m[1].replace(/[*_`]/g, "").trim() === text,
+    );
+    const pos = matches[occurrence]?.index ?? doc.source.indexOf(text);
+    if (v && pos >= 0) {
+      v.dispatch({
+        selection: { anchor: pos },
+        effects: EditorView.scrollIntoView(pos, { y: "center" }),
+      });
+      v.focus();
+    }
+  }
+  const iconButton = (Icon: typeof Bold, label: string, fn: () => void) => (
+    <button className="icon-btn" title={label} aria-label={label} onClick={fn}>
+      <Icon size={16} />
+    </button>
+  );
+  const act = (fn: () => void) => () => {
+    setModal("");
+    fn();
+  };
+  const commands: StudioCommand[] = [
+    {
+      id: "new",
+      label: "New document",
+      detail: "A fresh page for your next idea",
+      shortcut: "⌘ ⌥ N",
+      run: newDocument,
+    },
+    {
+      id: "import",
+      label: "Import Markdown, CSS or project ZIP",
+      detail: "Bring your files and design along",
+      run: act(() => upload.current?.click()),
+    },
+    {
+      id: "history",
+      label: "Version history",
+      detail: "Save a checkpoint or recover earlier work",
+      run: () => setModal("history"),
+    },
+    {
+      id: "trash",
+      label: "Recently deleted",
+      detail: "Recover deleted documents",
+      run: () => setModal("trash"),
+    },
+    {
+      id: "rename",
+      label: "Rename document",
+      detail: doc.name,
+      run: () => {
+        setRename(doc.name);
+        setModal("rename");
+      },
+    },
+    {
+      id: "focus",
+      label: focusMode ? "Exit focus mode" : "Enter focus mode",
+      detail: "An uncluttered place to write",
+      run: act(() => {
+        if (focusMode) exitFocus();
+        else enterFocus();
+      }),
+    },
+    {
+      id: "themes",
+      label: "Choose a document theme",
+      detail: "18 considered styles",
+      run: act(() => {
+        setFocusMode(false);
+        setTab("design");
+        setDesignSection("Themes");
+      }),
+    },
+    {
+      id: "columns",
+      label: "Change page layout",
+      detail: "Columns, typography, margins, headers and footers",
+      run: act(() => {
+        setFocusMode(false);
+        setTab("design");
+        setDesignSection("Layout");
+      }),
+    },
+    {
+      id: "proof",
+      label: "Open PDF proof",
+      detail: "Verify actual pages before sharing",
+      run: act(() => {
+        if (!busy) void exportFile("preview");
+      }),
+    },
+    {
+      id: "export-md",
+      label: "Download Markdown",
+      detail: "Unaltered source file",
+      shortcut: "⌘ S",
+      run: act(exportMD),
+    },
+    {
+      id: "export-pdf",
+      label: "Export PDF",
+      detail: "Styled, searchable document",
+      shortcut: "⌘ ⇧ E",
+      run: act(() => {
+        if (!busy) void exportFile("pdf");
+      }),
+    },
+    {
+      id: "backup",
+      label: "Download project backup",
+      detail: "Markdown, CSS and design settings in a reusable ZIP",
+      run: act(() => {
+        if (!busy) void exportFile("source");
+      }),
+    },
+    {
+      id: "dark",
+      label: dark ? "Switch to light mode" : "Switch to dark mode",
+      detail: "Make the workspace comfortable",
+      run: act(() => setDark(!dark)),
+    },
+    ...docs.map((d) => ({
+      id: "doc-" + d.id,
+      label: d.name,
+      detail: "Open document",
+      run: act(() => {
+        setId(d.id);
+        if (isCompact) setSide(false);
+      }),
+    })),
+  ];
+  if (!workspace.ready)
+    return (
+      <div className="workspace-loading" role="status">
+        <Leaf size={30} />
+        <h1>Opening your studio…</h1>
+        <p>Keeping your ideas close.</p>
+      </div>
+    );
+  return (
+    <div
+      className={
+        "app " +
+        (side ? "" : "sidebar-hidden") +
+        (focusMode ? " focus-mode" : "")
+      }
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes("Files")) {
+          e.preventDefault();
+          setDrag(true);
+        }
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDrag(false);
+        importFiles(e.dataTransfer.files);
+      }}
+    >
+      <div className="print-document">
+        <style>
+          {documentStyles +
+            `@media print{@page{size:${settings.paper} ${settings.orientation};margin:${settings.margin}mm}}`}
+        </style>
+        <div
+          dangerouslySetInnerHTML={{
+            __html: presentation
+              .replace(/\bid="([^"]+)"/g, 'id="print-$1"')
+              .replace(/href="#([^"]+)"/g, 'href="#print-$1"'),
+          }}
+        />
+      </div>
+      <input
+        ref={upload}
+        type="file"
+        accept=".md,.markdown,.txt,.css,.studio.json,.zip"
+        multiple
+        hidden
+        onChange={(e) => importFiles(e.target.files)}
+      />
+      <input
+        ref={cssUpload}
+        data-testid="css-upload"
+        type="file"
+        accept=".css"
+        hidden
+        onChange={(e) => importFiles(e.target.files)}
+      />
+      {isCompact && side && (
+        <button
+          className="sidebar-scrim"
+          aria-label="Close document drawer"
+          onClick={() => setSide(false)}
+        />
+      )}
+      <aside inert={!!modal} className={"sidebar " + (side ? "open" : "")}>
+        <div className="brand">
+          <button
+            className="mobile-side-close"
+            aria-label="Close sidebar"
+            onClick={() => setSide(false)}
+          >
+            <X size={16} />
+          </button>
+          <button
+            className="brand-link"
+            onClick={() => {
+              setHubView((prev) => (prev === "hub" ? "editor" : "hub"));
+              if (innerWidth <= 1100) setSide(false);
+            }}
+            title={hubView === "hub" ? "Return to editor" : "Open Workspace Tools Hub"}
+            aria-label="MD Studio home and tools hub"
+          >
+            <img
+              src="/md-icon.png"
+              alt="MD Studio"
+              className="brand-logo-img"
+            />
+            <span>
+              md<span className="brand-light">studio</span>
+              <span className="brand-dot">.</span>
+            </span>
+            <span className="beta">PRO</span>
+          </button>
+        </div>
+        <div className="workspace-label">
+          <span>YOUR WORKSPACE</span>
+          <button
+            className={`hub-nav-btn ${hubView === "hub" ? "active" : ""}`}
+            onClick={() => {
+              setHubView((prev) => (prev === "hub" ? "editor" : "hub"));
+              if (innerWidth <= 1100) setSide(false);
+            }}
+            title="Tools Hub & Home"
+          >
+            <Home size={11} />
+            <span>Tools Hub</span>
+          </button>
+        </div>
+        <button className="new-doc" onClick={newDocument}>
+          <Plus size={17} /> New document <span>⌘ ⌥ N</span>
+        </button>
+        <button className="import-side" onClick={() => upload.current?.click()}>
+          <Upload size={16} /> Import .md + .css
+        </button>
+        <div className="side-tabs">
+          <button
+            className={sideTab === "Documents" ? "active" : ""}
+            onClick={() => setSideTab("Documents")}
+          >
+            Documents <span>{docs.length}</span>
+          </button>
+          <button
+            className={sideTab === "Outline" ? "active" : ""}
+            onClick={() => setSideTab("Outline")}
+          >
+            Outline
+          </button>
+        </div>
+        {sideTab === "Documents" ? (
+          <>
+            <div className="search-wrap">
+              <Search size={14} />
+              <input
+                aria-label="Search documents"
+                placeholder="Find a document…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+              <span>⌕</span>
+            </div>
+            <div className="section-label">
+              RECENT{" "}
+              <button title="Create document" onClick={newDocument}>
+                <Plus size={14} />
+              </button>
+            </div>
+            <div className="document-list">
+              {docs
+                .filter((d) =>
+                  d.name.toLowerCase().includes(query.toLowerCase()),
+                )
+                .map((d) => (
+                  <div
+                    key={d.id}
+                    className={
+                      "document-item " + (d.id === doc.id ? "selected" : "")
+                    }
+                  >
+                    <button
+                      className="document-main"
+                      onClick={() => {
+                        setId(d.id);
+                        setHubView("editor");
+                        if (innerWidth <= 1100) setSide(false);
+                      }}
+                    >
+                      <FileText size={17} />
+                      <span>
+                        <b>{d.name}</b>
+                        <small>
+                          {d.id === doc.id
+                            ? "Editing now"
+                            : new Date(d.updated).toLocaleDateString(
+                                undefined,
+                                { month: "short", day: "numeric" },
+                              )}
+                        </small>
+                      </span>
+                    </button>
+                    <button
+                      className="doc-more"
+                      aria-label={"Actions for " + d.name}
+                      onClick={(e) => {
+                        const r = e.currentTarget.getBoundingClientRect();
+                        setDocMenuPosition({
+                          top: Math.min(r.bottom + 5, innerHeight - 140),
+                          left: r.left - 135,
+                        });
+                        setDocMenu(docMenu === d.id ? "" : d.id);
+                      }}
+                    >
+                      <MoreHorizontal size={16} />
+                    </button>
+                    {docMenu === d.id && (
+                      <>
+                        <div
+                          className="dismiss"
+                          onClick={() => setDocMenu("")}
+                        />
+                        <div
+                          className="dropdown doc-dropdown"
+                          style={{
+                            position: "fixed",
+                            ...docMenuPosition,
+                            right: "auto",
+                          }}
+                        >
+                          <button
+                            onClick={() => {
+                              setId(d.id);
+                              setRename(d.name);
+                              setModal("rename");
+                              setDocMenu("");
+                            }}
+                          >
+                            <Pencil size={14} />
+                            Rename
+                          </button>
+                          <button
+                            onClick={() => {
+                              const n = {
+                                ...d,
+                                id: crypto.randomUUID(),
+                                name: d.name + " (copy)",
+                                updated: Date.now(),
+                              };
+                              setDocs((ds) => [n, ...ds]);
+                              setId(n.id);
+                              setDocMenu("");
+                              notify("Document duplicated.");
+                            }}
+                          >
+                            <Copy size={14} />
+                            Duplicate
+                          </button>
+                          <button
+                            className="danger"
+                            onClick={() => {
+                              setId(d.id);
+                              setModal("delete");
+                              setDocMenu("");
+                            }}
+                          >
+                            <Trash2 size={14} />
+                            Delete
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ))}
+              {!docs.filter((d) =>
+                d.name.toLowerCase().includes(query.toLowerCase()),
+              ).length && <p className="no-results">No matching documents.</p>}
+            </div>
+          </>
+        ) : (
+          <div className="outline-list">
+            {outline.length ? (
+              outline.map((h) => (
+                <button
+                  key={h.id}
+                  style={{ paddingLeft: 12 + (h.level - 1) * 12 }}
+                  onClick={() => jump(h.text, h.id)}
+                >
+                  <span>H{h.level}</span>
+                  {h.text}
+                </button>
+              ))
+            ) : (
+              <p>Add a heading to start your outline.</p>
+            )}
+          </div>
+        )}
+        <div className="sidebar-bottom">
+          <div className="workflow-nav">
+            <button onClick={() => setModal("history")}>
+              <History size={15} />
+              Version history
+            </button>
+            <button onClick={() => setModal("trash")}>
+              <Trash2 size={15} />
+              Recently deleted
+            </button>
+          </div>
+          <div className="side-bottom-row">
+            <button onClick={() => setModal("help")}>
+              <HelpCircle size={16} /> Help & shortcuts
+            </button>
+            {iconButton(
+              dark ? Sun : Moon,
+              dark ? "Switch to light mode" : "Switch to dark mode",
+              () => setDark(!dark),
+            )}
+          </div>
+          <div className="made-with">
+            A little less friction. A little more flow. ·{" "}
+            <a
+              href="https://forgeflowai.in"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: "inherit", textDecoration: "none" }}
+            >
+              ForgeFlow AI
+            </a>
+          </div>
+        </div>
+      </aside>
+      <main inert={!!modal} className="main">
+        {workspace.error && (
+          <div className="storage-banner" role="alert">
+            <AlertTriangle size={18} />
+            <span>
+              <b>
+                {workspace.status === "temporary"
+                  ? "Temporary session"
+                  : "Save needs attention"}
+              </b>
+              {workspace.error}
+            </span>
+            <div>
+              <button onClick={exportMD}>Download .md</button>
+              <button onClick={() => void workspace.retry()}>
+                Retry saving
+              </button>
+            </div>
+          </div>
+        )}
+        {focusMode && (
+          <div className="focus-toolbar">
+            <span>
+              <Leaf size={16} /> {doc.name} <small>Focus mode</small>
+            </span>
+            <button onClick={exitFocus}>
+              <X size={16} />
+              Exit focus <kbd>esc</kbd>
+            </button>
+          </div>
+        )}
+        {busy && (
+          <div className="export-progress" role="status">
+            <Loader2 className="spin" size={16} />
+            <span>{exportStage}</span>
+            <button
+              disabled={cancelled}
+              onClick={() => {
+                setCancelled(true);
+                exportController.current?.abort();
+              }}
+            >
+              {cancelled ? "Cancelling…" : "Cancel export"}
+            </button>
+          </div>
+        )}
+        <header className="topbar">
+          <div className="breadcrumb">
+            {iconButton(PanelLeft, "Toggle sidebar", () => setSide(!side))}
+            <button
+              className={`breadcrumb-root-btn ${hubView === "hub" ? "active" : ""}`}
+              onClick={() => setHubView((prev) => (prev === "hub" ? "editor" : "hub"))}
+              title={hubView === "hub" ? "Return to editor" : "Open Workspace Tools Hub"}
+            >
+              Workspace
+            </button>
+            <ChevronRight size={13} />
+            <span className="breadcrumb-title">
+              {hubView === "hub" ? "Tools Hub" : doc.name}
+            </span>
+          </div>
+          <div className="topbar-right">
+            <button
+              className="quick-command"
+              aria-label="Open command palette"
+              title="Commands (Ctrl/⌘ K)"
+              onClick={() => setModal("commands")}
+            >
+              <Search size={16} />
+              <span>Quick actions</span>
+              <kbd>⌘ K</kbd>
+            </button>
+            {hubView === "editor" && (
+              <button
+                className="icon-btn focus-action"
+                aria-label="Enter focus mode"
+                title="Focus mode"
+                onClick={() => {
+                  enterFocus();
+                }}
+              >
+                <ScanLine size={17} />
+              </button>
+            )}
+            <span className="local-badge">
+              <span /> Local workspace
+            </span>
+            <button
+              className="avatar"
+              title="Workspace information"
+              onClick={() => setModal("privacy")}
+            >
+              Y
+            </button>
+          </div>
+        </header>
+        {hubView === "hub" ? (
+          <WorkspaceHome
+            docs={docs}
+            currentDoc={doc}
+            onSelectDoc={(targetId) => {
+              setId(targetId);
+              setHubView("editor");
+            }}
+            onNewDoc={() => {
+              newDocument();
+              setHubView("editor");
+            }}
+            onImport={() => {
+              upload.current?.click();
+              setHubView("editor");
+            }}
+            onOpenEditor={() => setHubView("editor")}
+          />
+        ) : (
+          <>
+            <div className="document-header">
+          <div>
+            <div className="title-row">
+              <h1
+                onClick={() => {
+                  setRename(doc.name);
+                  setModal("rename");
+                }}
+                title="Click to rename"
+              >
+                {doc.name}
+              </h1>
+              <button
+                className="title-more"
+                aria-label="Rename document"
+                onClick={() => {
+                  setRename(doc.name);
+                  setModal("rename");
+                }}
+              >
+                <ChevronDown size={17} />
+              </button>
+              <span className="md-badge">.md</span>
+            </div>
+            <div className="subtitle">
+              <span className="save-state">
+                <CheckCheck size={14} />
+                {saved
+                  ? "All changes saved"
+                  : workspace.status === "temporary"
+                    ? "Temporary session"
+                    : workspace.status === "error"
+                      ? "Not saved"
+                      : "Saving…"}
+              </span>
+              <span className="dot">·</span>
+              <span>{words.toLocaleString()} words</span>
+              <span className="dot">·</span>
+              <span>{reading} min read</span>
+            </div>
+          </div>
+          <div className="header-actions">
+            <button
+              className="icon-btn history-action"
+              title="Version history"
+              aria-label="Version history"
+              onClick={() => setModal("history")}
+            >
+              <History size={17} />
+            </button>
+            <button
+              className="btn preview-button"
+              onClick={() => exportFile("preview")}
+              disabled={busy}
+            >
+              <Eye size={16} /> PDF proof
+            </button>
+            <div className="export-wrap">
+              <button
+                className="btn primary"
+                disabled={busy}
+                aria-label={busy ? "Preparing export" : "Export document"}
+                title="Export document"
+                aria-expanded={menu}
+                onClick={() => setMenu(!menu)}
+              >
+                {busy ? (
+                  <Loader2 size={16} className="spin" />
+                ) : (
+                  <Download size={16} />
+                )}
+                <span>{busy ? "Preparing…" : "Export document"}</span>
+                <ChevronDown size={14} />
+              </button>
+              {menu && (
+                <>
+                  <div className="dismiss" onClick={() => setMenu(false)} />
+                  <div className="dropdown export-menu">
+                    <div className="menu-heading">MAKE IT SHAREABLE</div>
+                    <button onClick={() => exportFile("pdf")}>
+                      <FileDown size={18} />
+                      <span>
+                        <b>PDF document</b>
+                        <small>Beautifully designed. Print-ready.</small>
+                      </span>
+                      <span className="file-tag">PDF</span>
+                    </button>
+                    <button onClick={exportMD}>
+                      <Code2 size={18} />
+                      <span>
+                        <b>Markdown source</b>
+                        <small>Your original, unaltered words.</small>
+                      </span>
+                      <span className="file-tag">MD</span>
+                    </button>
+                    <button onClick={() => exportFile("zip")}>
+                      <Package size={18} />
+                      <span>
+                        <b>Markdown + PDF</b>
+                        <small>Plus CSS & reusable design settings.</small>
+                      </span>
+                      <span className="file-tag">ZIP</span>
+                    </button>
+                    <button onClick={() => exportFile("source")}>
+                      <Code2 size={18} />
+                      <span>
+                        <b>Markdown + CSS</b>
+                        <small>Editable source + design settings.</small>
+                      </span>
+                      <span className="file-tag">ZIP</span>
+                    </button>
+                    <button onClick={() => exportFile("preview")}>
+                      <Eye size={18} />
+                      <span>
+                        <b>PDF quality preview</b>
+                        <small>Check exact pages before downloading.</small>
+                      </span>
+                    </button>
+                    <div className="dropdown-divider" />
+                    <button
+                      onClick={() => {
+                        setMenu(false);
+                        window.print();
+                      }}
+                    >
+                      <Printer size={17} />
+                      Print from browser
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+        <div className="workspace-nav">
+          <div className="nav-tabs">
+            <button
+              className={
+                tab === "editor" && !(isPhone && view === "preview")
+                  ? "active"
+                  : ""
+              }
+              onClick={() => {
+                setTab("editor");
+                if (isPhone) setView("editor");
+                else if (view === "preview") setView("split");
+              }}
+            >
+              <Code2 size={16} /> Editor
+            </button>
+            <button
+              className={tab === "design" ? "active" : ""}
+              onClick={() => setTab("design")}
+            >
+              <Palette size={16} /> Design{" "}
+              <span className="new-badge">{themes.length} themes</span>
+            </button>
+            <button
+              className={
+                "mobile-preview-tab " +
+                (tab === "editor" && view === "preview" ? "active" : "")
+              }
+              onClick={() => {
+                setTab("editor");
+                setView("preview");
+              }}
+            >
+              <Eye size={16} />
+              Preview
+            </button>
+          </div>
+          <div className="view-switch">
+            <button
+              title="Editor only"
+              aria-label="Editor only"
+              className={view === "editor" ? "active" : ""}
+              onClick={() => {
+                setTab("editor");
+                setView("editor");
+              }}
+            >
+              <Code2 size={15} />
+            </button>
+            <button
+              title="Split view"
+              aria-label="Split view"
+              className={view === "split" ? "active" : ""}
+              onClick={() => {
+                setTab("editor");
+                setView("split");
+              }}
+            >
+              <Columns2 size={15} />
+              <span>Split view</span>
+            </button>
+            <button
+              title="Preview only"
+              aria-label="Preview only"
+              className={view === "preview" ? "active" : ""}
+              onClick={() => {
+                setTab("editor");
+                setView("preview");
+              }}
+            >
+              <Eye size={15} />
+            </button>
+          </div>
+        </div>
+        <div
+          className={
+            "work-area view-" + view + (tab === "design" ? " design-open" : "")
+          }
+          ref={work}
+        >
+          {tab === "design" ? (
+            <DesignPanel
+              settings={settings}
+              onChange={configure}
+              onTheme={selectTheme}
+              dark={dark}
+              section={designSection}
+              setSection={setDesignSection}
+              onImportCSS={() => cssUpload.current?.click()}
+              onDownloadCSS={exportCSS}
+              onPreview={() => {
+                setTab("editor");
+                setView("preview");
+              }}
+            />
+          ) : (
+            view !== "preview" && (
+              <section
+                className="editor-panel"
+                ref={editorPanel}
+                style={
+                  {
+                    width: view === "editor" ? "100%" : `${split}%`,
+                    "--panel-split": `${split}%`,
+                  } as React.CSSProperties
+                }
+              >
+                <div className="panel-label">
+                  <span>
+                    <Code2 size={14} /> MARKDOWN
+                  </span>
+                  <span className="panel-label-right">
+                    UTF-8 <span className="tiny-dot" />
+                  </span>
+                </div>
+                <div className="editor-toolbar">
+                  <div>
+                    {iconButton(
+                      Undo2,
+                      "Undo",
+                      () => editor.current?.view && undo(editor.current.view),
+                    )}
+                    {iconButton(
+                      Redo2,
+                      "Redo",
+                      () => editor.current?.view && redo(editor.current.view),
+                    )}
+                    <i />
+                    {iconButton(Bold, "Bold (⌘/Ctrl B)", () =>
+                      insert("**", "**"),
+                    )}
+                    {iconButton(Italic, "Italic (⌘/Ctrl I)", () =>
+                      insert("*", "*"),
+                    )}
+                    {iconButton(Heading, "Heading", () =>
+                      insert("\n## ", "", "Heading"),
+                    )}
+                    <i />
+                    {iconButton(Link, "Insert link", () =>
+                      insert("[", "](https://example.com)", "Link text"),
+                    )}
+                    {iconButton(Image, "Insert image", () =>
+                      insert(
+                        "![",
+                        "](https://example.com/image.png)",
+                        "Image description",
+                      ),
+                    )}
+                    {iconButton(Code2, "Code block", () =>
+                      insert("\n```\n", "\n```\n", "code"),
+                    )}
+                    <i />
+                    {iconButton(List, "Bullet list", () =>
+                      insert("\n- ", "", "List item"),
+                    )}
+                    {iconButton(ListOrdered, "Numbered list", () =>
+                      insert("\n1. ", "", "List item"),
+                    )}
+                    {iconButton(Quote, "Blockquote", () =>
+                      insert("\n> ", "", "Quote"),
+                    )}
+                    {iconButton(Table, "Insert / format table", formatTable)}
+                  </div>
+                  {iconButton(
+                    Search,
+                    "Find and replace (⌘/Ctrl F)",
+                    () =>
+                      editor.current?.view &&
+                      openSearchPanel(editor.current.view),
+                  )}
+                </div>
+                <div className="editor-scroll">
+                  <CodeMirror
+                    key={doc.id}
+                    onCreateEditor={(v) => {
+                      v.scrollDOM.tabIndex = 0;
+                      v.scrollDOM.setAttribute(
+                        "aria-label",
+                        "Markdown editor scrolling area",
+                      );
+                      v.scrollDOM.setAttribute("role", "region");
+                    }}
+                    ref={editor}
+                    value={doc.source}
+                    height="100%"
+                    theme={dark ? "dark" : "light"}
+                    extensions={[
+                      markdown(),
+                      EditorView.lineWrapping,
+                      EditorView.editorAttributes.of({
+                        "aria-label": "Markdown editing area",
+                      }),
+                      EditorView.contentAttributes.of({
+                        "aria-label": "Markdown editor",
+                      }),
+                    ]}
+                    basicSetup={{
+                      foldGutter: false,
+                      highlightActiveLine: true,
+                      highlightActiveLineGutter: false,
+                      autocompletion: false,
+                      searchKeymap: true,
+                    }}
+                    onChange={(v) => update({ source: v })}
+                  />
+                  {!doc.source && (
+                    <div className="empty-hint">
+                      <span>Your next great idea starts here.</span>
+                      <p>
+                        Write something, paste your Markdown,
+                        <br />
+                        or{" "}
+                        <button onClick={() => upload.current?.click()}>
+                          import a document <ArrowUpRight size={13} />
+                        </button>
+                      </p>
+                    </div>
+                  )}
+                </div>
+                <div className="editor-footer">
+                  <span>
+                    Markdown <ChevronDown size={11} />
+                  </span>
+                  <span>
+                    {doc.source.length.toLocaleString()} characters{" "}
+                    <span className="dot">·</span>{" "}
+                    {doc.source.split("\n").length} lines
+                  </span>
+                </div>
+              </section>
+            )
+          )}
+          {tab === "editor" && view === "split" && (
+            <div
+              className="resize-handle"
+              role="separator"
+              aria-label="Resize editor panels"
+              aria-valuenow={Math.round(split)}
+              aria-valuemin={25}
+              aria-valuemax={70}
+              aria-orientation={
+                innerWidth > 600 && innerWidth < 900 ? "horizontal" : "vertical"
+              }
+              tabIndex={0}
+              onPointerDown={resize}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setSplit((s) => Math.max(25, s - 2));
+                }
+                if (e.key === "ArrowRight" || e.key === "ArrowDown")
+                  setSplit((s) => Math.min(70, s + 2));
+              }}
+            >
+              <GripVertical size={12} />
+            </div>
+          )}
+          {(view !== "editor" || tab === "design") && (
+            <section className="preview-panel">
+              <div className="panel-label">
+                <span>
+                  <Eye size={14} /> LIVE PREVIEW <span className="live-dot" />
+                </span>
+                <span className="preview-label-right">
+                  <span>Auto-updating</span>
+                  {iconButton(Maximize2, "Toggle full preview", () =>
+                    setView(view === "preview" ? "split" : "preview"),
+                  )}
+                </span>
+              </div>
+              <div className="preview-toolbar">
+                <button
+                  className="theme-selector"
+                  onClick={() => {
+                    setTab(tab === "design" ? "editor" : "design");
+                  }}
+                >
+                  <span
+                    className="theme-swatch"
+                    style={{ background: settings.accent }}
+                  />
+                  <span>{settings.theme}</span>
+                  <ChevronDown size={12} />
+                </button>
+                <span className="paper-spec">
+                  {settings.paper} <span>·</span>{" "}
+                  {settings.columns === 2
+                    ? "2 columns"
+                    : `${settings.margin} mm`}
+                </span>
+                <button
+                  className="preview-settings"
+                  title="Document settings"
+                  onClick={() => setTab(tab === "design" ? "editor" : "design")}
+                >
+                  <Settings2 size={16} />
+                </button>
+              </div>
+              <div
+                className="preview-scroll"
+                ref={preview}
+                tabIndex={0}
+                role="region"
+                aria-label="Document preview"
+              >
+                <div
+                  className="paper-scale"
+                  style={{
+                    width: `${(pageWidth * zoom) / 100}px`,
+                    zoom: 1,
+                  }}
+                >
+                  <div
+                    className="paper"
+                    style={{
+                      width: pageWidth,
+                      minHeight: pageHeight,
+                      padding: `${(settings.margin * 96) / 25.4}px`,
+                      zoom: zoom / 100,
+                    }}
+                  >
+                    <div className="paper-running-header">
+                      {settings.header || (
+                        <>
+                          <span
+                            className="paper-brand-line"
+                            style={{ background: settings.accent }}
+                          />
+                          <span>MADE WITH MD STUDIO</span>
+                        </>
+                      )}
+                    </div>
+                    <style>{documentStyles}</style>
+                    {doc.source ? (
+                      <div
+                        dangerouslySetInnerHTML={{
+                          __html: presentation,
+                        }}
+                        onErrorCapture={(e) => {
+                          const t = e.target as HTMLImageElement;
+                          if (t.tagName === "IMG")
+                            setBroken((b) => [
+                              ...new Set([
+                                ...b,
+                                t.getAttribute("src") || "unknown",
+                              ]),
+                            ]);
+                        }}
+                      />
+                    ) : (
+                      <div className="empty-paper">
+                        <div>
+                          <FileText size={34} />
+                        </div>
+                        <h2>
+                          A fresh page.
+                          <br />
+                          Endless possibilities.
+                        </h2>
+                        <p>
+                          Your words will come to life here.
+                          <br />
+                          Start writing, or bring a document along.
+                        </p>
+                        <button
+                          className="btn"
+                          onClick={() => upload.current?.click()}
+                        >
+                          <Upload size={15} /> Import Markdown
+                        </button>
+                        <small>
+                          Drop .md + .css files anywhere to get started
+                        </small>
+                      </div>
+                    )}
+                    <div className="paper-footer">
+                      <span>
+                        {settings.footer || "Crafted with intention."}
+                      </span>
+                      <span>{settings.numbers ? "MD STUDIO" : ""}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="preview-end">
+                  Continuous preview <span>·</span> Export preview shows exact
+                  page breaks
+                </div>
+              </div>
+              <div className="preview-footer">
+                <button
+                  onClick={() => setModal("validation")}
+                  className={
+                    warnings.length ? "warning-status" : "ready-status"
+                  }
+                >
+                  {warnings.length ? (
+                    <AlertTriangle size={13} />
+                  ) : (
+                    <CheckCircle2 size={13} />
+                  )}{" "}
+                  {warnings.length
+                    ? `${warnings.length} checks to review`
+                    : "Basic checks passed"}
+                </button>
+                <div className="zoom-controls">
+                  {iconButton(Minus, "Zoom out", () => {
+                    setFitPreview(false);
+                    setZoom((z) => Math.max(15, z - 10));
+                  })}
+                  <button
+                    className="zoom-label"
+                    onClick={() => {
+                      setFitPreview(false);
+                      setZoom(100);
+                    }}
+                    title="Actual size (100%)"
+                  >
+                    {zoom}%
+                  </button>
+                  {iconButton(Plus, "Zoom in", () => {
+                    setFitPreview(false);
+                    setZoom((z) => Math.min(160, z + 10));
+                  })}
+                  <i />
+                  <button
+                    className={"fit-width " + (fitPreview ? "active" : "")}
+                    title="Fit to width"
+                    aria-label="Fit to width"
+                    aria-pressed={fitPreview}
+                    onClick={() => setFitPreview(true)}
+                  >
+                    <Maximize2 size={14} />
+                    <span>Fit</span>
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
+        </div>
+        <footer className="statusbar">
+          <div>
+            <span className="green-dot" />
+            <span>
+              {settings.columns === 2
+                ? "Two-column layout"
+                : "All good. Keep creating."}
+              {settings.customCSS && settings.cssEnabled ? " · Custom CSS" : ""}
+            </span>
+            <button onClick={() => setModal("stats")}>
+              Document statistics <ArrowUpRight size={11} />
+            </button>
+          </div>
+          <button
+            aria-label="Help and keyboard shortcuts"
+            onClick={() => setModal("help")}
+          >
+            <Keyboard size={14} />
+            <span>Keyboard shortcuts</span>
+            <kbd>?</kbd>
+          </button>
+        </footer>
+          </>
+        )}
+      </main>
+      {drag && (
+        <div
+          className="drop-overlay"
+          onDragLeave={(e) => {
+            if (e.target === e.currentTarget) setDrag(false);
+          }}
+        >
+          <div>
+            <Upload size={36} />
+            <h2>Bring your ideas along.</h2>
+            <p>Drop Markdown and CSS files to add them to your workspace.</p>
+            <span>.md · .css · .studio.json</span>
+          </div>
+        </div>
+      )}
+      {toast && (
+        <div className="toast" role="status">
+          <CheckCircle2 size={18} />
+          <span>{toast}</span>
+          <button
+            onClick={() => setToast("")}
+            aria-label="Dismiss notification"
+          >
+            <X size={15} />
+          </button>
+        </div>
+      )}
+      {modal && (
+        <div className="modal-backdrop" onClick={() => setModal("")}>
+          <section
+            className={
+              "modal " +
+              (modal === "pdf"
+                ? "pdf-modal"
+                : modal === "history"
+                  ? "history-modal"
+                  : modal === "commands"
+                    ? "commands-modal"
+                    : "")
+            }
+            role="dialog"
+            aria-modal="true"
+            aria-label={modal === "pdf" ? "PDF export preview" : modal}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              className="modal-close icon-btn"
+              onClick={() => setModal("")}
+              aria-label="Close dialog"
+            >
+              <X size={20} />
+            </button>
+            {modal === "commands" && <CommandPalette commands={commands} />}
+            {modal === "history" && (
+              <HistoryPanel
+                key={doc.id}
+                doc={doc}
+                record={workspace.records.find((r) => r.id === doc.id)}
+                onCheckpoint={() => workspace.checkpoint(doc.id)}
+                onRestore={(version) => {
+                  workspace.restoreVersion(doc.id, version);
+                  setModal("");
+                  notify(
+                    "Version restored. Your previous work is kept in history.",
+                  );
+                }}
+              />
+            )}
+            {modal === "trash" && (
+              <TrashPanel
+                records={workspace.records}
+                onRestore={(id) => {
+                  workspace.restoreDeleted(id);
+                  setId(id);
+                  setModal("");
+                  notify("Document restored.");
+                }}
+              />
+            )}
+            {modal === "rename" && (
+              <>
+                <div className="modal-icon">
+                  <Pencil size={22} />
+                </div>
+                <h2>A name for your ideas.</h2>
+                <p>Keep it short. Make it meaningful.</p>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (rename.trim()) {
+                      update({ name: rename.trim() });
+                      setModal("");
+                    }
+                  }}
+                >
+                  <input
+                    className="rename-input"
+                    aria-label="Document name"
+                    autoFocus
+                    value={rename}
+                    onChange={(e) => setRename(e.target.value)}
+                    maxLength={120}
+                  />
+                  <div className="modal-actions">
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => setModal("")}
+                    >
+                      Cancel
+                    </button>
+                    <button className="btn primary" type="submit">
+                      Save name <Check size={15} />
+                    </button>
+                  </div>
+                </form>
+              </>
+            )}
+            {modal === "delete" && (
+              <>
+                <div className="modal-icon">
+                  <Trash2 size={22} />
+                </div>
+                <h2>Delete this document?</h2>
+                <p>
+                  “{doc.name}” will be removed from this browser. Download a
+                  backup first if you want to keep it.
+                </p>
+                <div className="modal-actions">
+                  <button className="btn" onClick={exportMD}>
+                    Download backup
+                  </button>
+                  <button
+                    className="btn danger-btn"
+                    onClick={() => {
+                      const remaining = docs.filter((d) => d.id !== doc.id);
+                      if (!remaining.length) remaining.push(makeDoc());
+                      setDocs(remaining);
+                      setId(remaining[0].id);
+                      setModal("");
+                      notify(
+                        "Moved to Recently deleted. You can restore it anytime.",
+                      );
+                    }}
+                  >
+                    Delete document
+                  </button>
+                </div>
+              </>
+            )}
+            {modal === "help" && (
+              <>
+                <div className="modal-icon">
+                  <Keyboard size={23} />
+                </div>
+                <h2>A little less friction.</h2>
+                <p>
+                  Shortcuts to keep you in your flow. Use ⌘ on Mac or Ctrl on
+                  Windows.
+                </p>
+                <div className="shortcut-list">
+                  {[
+                    ["Command palette", "⌘ / Ctrl + K"],
+                    ["New document", "⌘ / Ctrl + Alt + N"],
+                    ["Save Markdown", "⌘ / Ctrl + S"],
+                    ["Export PDF", "⌘ / Ctrl + Shift + E"],
+                    ["Bold", "⌘ / Ctrl + B"],
+                    ["Italic", "⌘ / Ctrl + I"],
+                    ["Find & replace", "⌘ / Ctrl + F"],
+                    ["Undo", "⌘ / Ctrl + Z"],
+                    ["Redo", "⌘ / Ctrl + Shift + Z"],
+                  ].map(([a, b]) => (
+                    <div key={a}>
+                      <span>{a}</span>
+                      <kbd>{b}</kbd>
+                    </div>
+                  ))}
+                </div>
+                <div className="help-note">
+                  Use <code>==highlight==</code> for highlights,{" "}
+                  <code>[^1]</code> for footnotes, and{" "}
+                  <code>&lt;div class="page-break"&gt;&lt;/div&gt;</code> for a
+                  PDF page break.
+                </div>
+              </>
+            )}
+            {modal === "privacy" && (
+              <>
+                <div className="modal-icon">
+                  <ShieldCheck size={23} />
+                </div>
+                <h2>Your ideas stay yours.</h2>
+                <p>
+                  Editing, Markdown rendering, and document storage happen
+                  locally in your browser. No account, analytics, or paid AI
+                  services.
+                </p>
+                <div className="help-note">
+                  <b>A note about PDF exports</b>
+                  <p>
+                    When you export or preview a PDF, the rendered document is
+                    sent to this app’s PDF service. It is processed in memory
+                    and not saved by the app. Linked images load from their
+                    original hosts.
+                  </p>
+                </div>
+                <p>
+                  Browser data can be cleared. Download your Markdown regularly
+                  to keep a permanent backup.
+                </p>
+              </>
+            )}
+            {modal === "stats" && (
+              <>
+                <div className="modal-icon">
+                  <AlignLeft size={23} />
+                </div>
+                <h2>Your document, at a glance.</h2>
+                <p>Small details. The bigger picture.</p>
+                <div className="stats-grid">
+                  {[
+                    [words.toLocaleString(), "Words"],
+                    [doc.source.length.toLocaleString(), "Characters"],
+                    [reading + " min", "Reading time"],
+                    [outline.length, "Headings"],
+                    [(html.match(/<table>/g) || []).length, "Tables"],
+                    [(html.match(/<img /g) || []).length, "Images"],
+                  ].map(([n, l]) => (
+                    <div key={l}>
+                      <strong>{n}</strong>
+                      <span>{l}</span>
+                    </div>
+                  ))}
+                </div>
+                <p className="muted">
+                  Counts include Markdown source notation. Reading time is
+                  estimated at 220 words per minute.
+                </p>
+              </>
+            )}
+            {modal === "validation" && (
+              <>
+                <div className="modal-icon">
+                  <ShieldCheck size={23} />
+                </div>
+                <h2>
+                  {warnings.length
+                    ? "A final look before sharing."
+                    : "The basics look good."}
+                </h2>
+                <p>
+                  Automated checks are a starting point, not a guarantee.
+                  Inspect the PDF proof for final layout and readability.
+                </p>
+                <div className="checklist">
+                  {[
+                    `${settings.paper} ${settings.orientation} · ${settings.margin} mm margins`,
+                    `${settings.columns === 2 ? "Two-column" : "Single-column"} document layout`,
+                    "Original Markdown preserved",
+                    "Table headers repeat across pages",
+                    "Widow and orphan protection enabled",
+                    "Unicode fonts and selectable PDF text",
+                  ].map((t) => (
+                    <div key={t}>
+                      <CheckCircle2 size={17} />
+                      {t}
+                    </div>
+                  ))}
+                  {warnings.map((w) => (
+                    <div key={w} className="warn">
+                      <AlertTriangle size={17} />
+                      {w}
+                    </div>
+                  ))}
+                </div>
+                <div className="help-note">
+                  External link availability cannot be verified reliably from
+                  the browser. Image loading failures and local heading issues
+                  are checked automatically. Always review exact pagination
+                  before sharing.
+                </div>
+                <button
+                  className="btn primary full"
+                  onClick={() => exportFile("preview")}
+                  disabled={busy}
+                >
+                  {busy ? (
+                    <Loader2 className="spin" size={16} />
+                  ) : (
+                    <Eye size={16} />
+                  )}
+                  Open export quality preview
+                </button>
+              </>
+            )}
+            {modal === "pdf" && (
+              <>
+                <div className="pdf-modal-header">
+                  <div>
+                    <h2>Ready for the real world.</h2>
+                    <p>
+                      Exact pagination · {settings.paper} · {settings.theme}
+                    </p>
+                  </div>
+                  <button
+                    className="btn primary"
+                    onClick={() => {
+                      const a = document.createElement("a");
+                      a.href = pdfUrl;
+                      a.download = filename + ".pdf";
+                      a.click();
+                    }}
+                  >
+                    <Download size={15} /> Download PDF
+                  </button>
+                </div>
+                <Suspense
+                  fallback={
+                    <div className="pdf-component-loading">
+                      <Loader2 size={20} className="spin" />
+                      Opening the PDF reader…
+                    </div>
+                  }
+                >
+                  <PDFPreview url={pdfUrl} />
+                </Suspense>
+              </>
+            )}
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

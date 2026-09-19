@@ -1,0 +1,2 @@
+import {chromium} from 'playwright';
+const b=await chromium.launch({args:['--no-sandbox']});const p=await b.newPage({viewport:{width:1440,height:1000}});p.on('pageerror',e=>console.log('ERROR',e.message));await p.goto('http://localhost:3000');await p.waitForTimeout(1800);await p.screenshot({path:'tests/workspace.png'});console.log(await p.locator('.paper').boundingBox());console.log(await p.locator('.preview-scroll').boundingBox());await b.close();

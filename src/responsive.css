@@ -1,0 +1,1447 @@
+/* Screen layout is independent of the document's physical print layout. */
+@media screen {
+  .app {
+    min-height: 0;
+  }
+  .sidebar {
+    max-height: 100dvh;
+  }
+  .sidebar > * {
+    flex-shrink: 0;
+  }
+  .document-list,
+  .outline-list {
+    flex: 1;
+    min-height: 80px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .sidebar-bottom {
+    flex-shrink: 0;
+  }
+  .document-main b {
+    max-width: 160px;
+  }
+  .doc-more {
+    opacity: 0.5;
+  }
+  .document-item:hover .doc-more {
+    opacity: 1;
+  }
+  .sidebar-scrim,
+  .mobile-preview-tab {
+    display: none;
+  }
+  .editor-toolbar > div {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .editor-toolbar > div .icon-btn {
+    flex-shrink: 0;
+  }
+  .editor-toolbar > div i {
+    flex-shrink: 0;
+  }
+  .editor-toolbar > div::-webkit-scrollbar {
+    display: none;
+  }
+  .editor-toolbar > .icon-btn {
+    border-left: 1px solid var(--line);
+    border-radius: 0;
+    padding-left: 9px;
+    margin-left: 4px;
+  }
+  .panel-label {
+    min-height: 40px;
+  }
+  .design-panel {
+    width: 360px;
+  }
+  .design-scroll {
+    overscroll-behavior: contain;
+  }
+  .preview-scroll {
+    overscroll-behavior: contain;
+  }
+  .paper-scale {
+    transition: none;
+  }
+  .paper {
+    transition: none;
+  }
+  .new-badge {
+    white-space: nowrap;
+  }
+  .view-switch button {
+    min-height: 28px;
+  }
+  .breadcrumb-title {
+    max-width: 45vw;
+  }
+  .title-row h1 {
+    max-width: 40vw;
+  }
+  .statusbar {
+    gap: 12px;
+  }
+  .statusbar > div {
+    min-width: 0;
+  }
+  .statusbar > div > span:nth-child(2) {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .document-header > div:first-child {
+    min-width: 0;
+  }
+  .header-actions {
+    flex-shrink: 0;
+  }
+  .theme-selector {
+    min-width: 0;
+  }
+  .theme-selector > span:nth-child(2) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .theme-selector svg {
+    flex-shrink: 0;
+  }
+  .preview-toolbar {
+    min-height: 41px;
+  }
+  .paper-spec {
+    margin-left: auto;
+  }
+  .preview-footer {
+    height: 39px;
+  }
+  .zoom-controls .icon-btn {
+    min-width: 28px;
+    min-height: 28px;
+  }
+  .editor-footer {
+    height: 39px;
+  }
+  .form-label select {
+    color: var(--text);
+  }
+  .cm-scroller {
+    overscroll-behavior: contain;
+  }
+  .sidebar.open + .main:after {
+    display: none;
+  }
+  .css-file-actions .btn:disabled {
+    cursor: default;
+  }
+  .nav-tabs > button {
+    padding-bottom: 9px;
+  }
+  .design-note {
+    font-size: 10px;
+  }
+  .form-label {
+    color: #697660;
+  }
+  .subtitle {
+    color: #75816b;
+  }
+  .panel-label {
+    color: #748469;
+  }
+  .editor-footer,
+  .preview-footer {
+    color: #75836b;
+  }
+  .local-badge {
+    color: #748169;
+  }
+  .cm-gutters {
+    color: #8a9780 !important;
+  }
+  .sidebar .search-wrap input::placeholder {
+    color: #829077;
+  }
+  .section-label {
+    color: #7d8b74;
+  }
+  .theme-selector {
+    color: #66795a;
+  }
+  .theme-categories button,
+  .designer-tabs button {
+    color: #718166;
+  }
+  [data-theme="dark"] .subtitle,
+  [data-theme="dark"] .panel-label,
+  [data-theme="dark"] .form-label {
+    color: #a0b094;
+  }
+  .preview-end {
+    white-space: normal;
+    line-height: 1.6;
+  }
+  .btn {
+    min-height: 36px;
+  }
+  .theme-selector,
+  .preview-settings {
+    min-height: 27px;
+  }
+  .paper-footer {
+    margin-top: 40px;
+  }
+  .brand-light {
+    font-weight: 500;
+  }
+}
+@media screen and (min-width: 1450px) {
+  .sidebar {
+    width: 250px;
+    padding: 0 20px;
+  }
+  .document-header {
+    padding-top: 32px;
+    padding-bottom: 28px;
+  }
+  .title-row h1 {
+    font-size: 25px;
+  }
+  .cm-editor {
+    font-size: 12px !important;
+  }
+  .editor-toolbar .icon-btn {
+    padding: 7px;
+  }
+  .preview-scroll {
+    padding: 28px;
+  }
+  .brand {
+    height: 90px;
+  }
+  .document-main b {
+    font-size: 12px;
+  }
+  .document-main small {
+    font-size: 10px;
+  }
+  .btn {
+    font-size: 12px;
+    height: 38px;
+  }
+  .subtitle {
+    font-size: 11px;
+  }
+  .nav-tabs > button {
+    font-size: 12px;
+  }
+  .panel-label {
+    font-size: 9px;
+  }
+  .design-panel {
+    width: 370px;
+  }
+}
+@media screen and (min-width: 1101px) and (max-width: 1279px) {
+  .sidebar {
+    width: 210px;
+    padding: 0 12px;
+  }
+  .brand {
+    font-size: 25px;
+    gap: 8px;
+  }
+  .brand .beta {
+    display: none;
+  }
+  .document-main b {
+    max-width: 141px;
+  }
+  .document-header {
+    padding: 24px 21px;
+  }
+  .title-row h1 {
+    font-size: 20px;
+  }
+  .preview-button {
+    display: none;
+  }
+  .editor-toolbar {
+    padding: 0 8px;
+  }
+  .editor-toolbar .icon-btn {
+    padding: 5px;
+  }
+  .editor-toolbar i {
+    margin: 0 3px;
+  }
+  .preview-toolbar {
+    padding: 0 13px;
+    gap: 7px;
+  }
+  .panel-label {
+    padding: 0 15px;
+  }
+  .paper-spec {
+    font-size: 8px;
+  }
+  .preview-scroll {
+    padding: 22px 17px;
+  }
+  .design-panel {
+    width: 325px;
+  }
+  .design-scroll {
+    padding: 20px 17px;
+  }
+  .header-actions .btn {
+    padding: 0 11px;
+  }
+  .theme-selector {
+    max-width: 200px;
+  }
+  .md-badge {
+    display: none;
+  }
+  .document-list .doc-more {
+    right: 0;
+  }
+  .workspace-nav {
+    padding: 0 22px;
+  }
+}
+/* Tablets use a drawer, rather than sacrificing working space to a sidebar. */
+@media screen and (max-width: 1100px) {
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: 260px;
+    max-width: 85vw;
+    padding: 0 18px;
+    z-index: 130;
+    box-shadow: 12px 0 60px #1a2b2233;
+  }
+  .sidebar-hidden .sidebar {
+    display: none;
+  }
+  .sidebar-scrim {
+    position: fixed;
+    inset: 0;
+    display: block;
+    z-index: 125;
+    background: #182b2345;
+    backdrop-filter: blur(3px);
+    cursor: default;
+  }
+  .mobile-side-close {
+    display: flex;
+    position: absolute;
+    right: 10px;
+    top: 12px;
+    min-width: 30px;
+    min-height: 30px;
+    color: var(--muted);
+  }
+  .brand {
+    position: relative;
+    height: 85px;
+    font-size: 28px;
+  }
+  .brand .beta {
+    margin-right: 10px;
+  }
+  .document-main b {
+    font-size: 12px;
+    max-width: 178px;
+  }
+  .document-main small {
+    font-size: 10px;
+  }
+  .document-item {
+    height: 59px;
+  }
+  .document-main {
+    padding: 11px 10px;
+  }
+  .document-item .doc-more {
+    width: 30px;
+    height: 38px;
+    top: 10px;
+    right: 0;
+    opacity: 1;
+  }
+  .new-doc {
+    height: 42px;
+    font-size: 12px;
+  }
+  .import-side {
+    height: 44px;
+    font-size: 12px;
+  }
+  .section-label {
+    font-size: 10px;
+  }
+  .side-tabs button {
+    font-size: 12px;
+    min-height: 41px;
+  }
+  .sidebar .search-wrap {
+    min-height: 33px;
+  }
+  .sidebar .search-wrap input {
+    font-size: 12px;
+  }
+  .topbar {
+    height: 55px;
+    padding: 0 22px;
+  }
+  .topbar .icon-btn {
+    min-width: 32px;
+    min-height: 34px;
+    padding: 6px;
+  }
+  .document-header {
+    padding: 24px 24px 22px;
+  }
+  .title-row h1 {
+    font-size: 22px;
+    max-width: 52vw;
+  }
+  .local-badge {
+    font-size: 10px;
+  }
+  .header-actions .btn {
+    height: 39px;
+    font-size: 11px;
+  }
+  .workspace-nav {
+    padding: 0 25px;
+    height: 48px;
+  }
+  .nav-tabs {
+    gap: 24px;
+  }
+  .nav-tabs > button {
+    font-size: 12px;
+  }
+  .view-switch button {
+    min-height: 30px;
+  }
+  .panel-label {
+    height: 40px;
+    font-size: 9px;
+    padding: 0 19px;
+  }
+  .editor-toolbar {
+    height: 43px;
+    padding: 0 11px;
+  }
+  .editor-toolbar .icon-btn {
+    min-width: 29px;
+    min-height: 32px;
+    padding: 6px;
+  }
+  .editor-toolbar i {
+    margin: 0 4px;
+  }
+  .cm-editor {
+    font-size: 12px !important;
+  }
+  .cm-gutters {
+    font-size: 10px;
+  }
+  .editor-footer,
+  .preview-footer {
+    font-size: 10px;
+  }
+  .preview-label-right {
+    font-size: 9px;
+  }
+  .preview-toolbar {
+    height: 43px;
+    padding: 0 17px;
+  }
+  .theme-selector {
+    font-size: 10px;
+  }
+  .paper-spec {
+    font-size: 10px;
+  }
+  .statusbar {
+    height: 31px;
+    font-size: 9px;
+  }
+  .statusbar button {
+    font-size: 9px;
+  }
+  .preview-scroll {
+    padding: 22px;
+  }
+  .design-panel {
+    width: 350px;
+  }
+  .preview-button {
+    display: none;
+  }
+  .local-card b {
+    font-size: 12px;
+  }
+  .local-card p {
+    font-size: 11px;
+  }
+  .local-card .privacy {
+    font-size: 10px;
+  }
+  .side-bottom-row > button:first-child {
+    font-size: 11px;
+  }
+  .side-bottom-row .icon-btn {
+    min-height: 36px;
+    min-width: 36px;
+  }
+  .view-switch {
+    margin-bottom: 7px;
+  }
+  .ready-status,
+  .warning-status {
+    font-size: 10px;
+  }
+  .preview-settings {
+    min-width: 32px;
+    min-height: 30px;
+  }
+  .resize-handle {
+    width: 8px;
+  }
+  .resize-handle svg {
+    width: 6px;
+  }
+}
+/* Portrait tablets get a useful top/bottom split; landscape tablets keep side by side. */
+@media screen and (min-width: 601px) and (max-width: 899px) {
+  .work-area.view-split:not(.design-open) {
+    flex-direction: column;
+  }
+  .view-split .editor-panel {
+    width: 100% !important;
+    height: var(--panel-split, 46%);
+    flex-shrink: 0;
+  }
+  .view-split .preview-panel {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+  .view-split .resize-handle {
+    width: 100%;
+    height: 9px;
+    min-height: 9px;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    cursor: row-resize;
+    touch-action: none;
+  }
+  .view-split .resize-handle svg {
+    width: 35px;
+    height: 7px;
+  }
+  .view-split .preview-scroll {
+    padding: 18px 24px;
+  }
+  .view-split .preview-panel .paper-scale {
+    margin: 0 auto;
+  }
+  .editor-panel .editor-toolbar .icon-btn {
+    min-width: 34px;
+  }
+  .preview-panel .paper-spec {
+    display: flex;
+    align-items: center;
+  }
+  .title-row h1 {
+    max-width: 56vw;
+  }
+  .design-open .design-panel {
+    width: 100%;
+  }
+  .design-open .preview-panel {
+    display: none;
+  }
+  .design-scroll {
+    padding: 25px 30px;
+  }
+  .design-scroll .upgraded-themes {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  .upgraded-themes .theme-sheet {
+    width: 70px;
+    height: 88px;
+    padding: 10px;
+  }
+  .upgraded-themes .theme-card > span {
+    font-size: 11px;
+  }
+  .upgraded-themes .theme-card > small {
+    font-size: 10px;
+  }
+  .upgraded-themes .theme-card {
+    padding: 16px 10px;
+  }
+  .designer-tabs {
+    padding: 12px 25px;
+  }
+  .designer-tabs button {
+    font-size: 12px;
+    min-height: 38px;
+  }
+  .design-version {
+    font-size: 8px !important;
+  }
+  .design-scroll h2 {
+    font-size: 25px;
+  }
+  .design-scroll .design-intro {
+    font-size: 12px;
+  }
+  .theme-search {
+    min-height: 42px;
+  }
+  .theme-search input {
+    font-size: 13px;
+  }
+  .theme-categories {
+    gap: 10px;
+    margin: 15px 0 20px;
+  }
+  .theme-categories button {
+    font-size: 12px;
+    min-height: 35px;
+  }
+  .designer-footer {
+    padding: 12px 25px;
+  }
+  .designer-footer button {
+    font-size: 12px;
+    min-height: 32px;
+  }
+  .design-panel .form-label {
+    font-size: 12px;
+  }
+  .design-panel .form-label input,
+  .design-panel .form-label select {
+    font-size: 14px;
+    height: 42px;
+  }
+  .design-panel .toggle-row {
+    font-size: 12px;
+  }
+  .design-panel .toggle-row small {
+    font-size: 11px;
+  }
+  .design-panel .setting-heading {
+    font-size: 13px;
+  }
+  .column-options > button {
+    min-height: 150px;
+  }
+  .column-options > button > span {
+    font-size: 13px;
+  }
+  .column-options > button > small {
+    font-size: 11px;
+  }
+  .custom-css-editor .cm-editor {
+    font-size: 13px !important;
+  }
+  .css-editor-label {
+    font-size: 11px;
+  }
+  .css-guide p,
+  .css-pair-tip p,
+  .css-notices ul,
+  .css-validation {
+    font-size: 12px;
+  }
+  .css-guide summary,
+  .css-notices summary {
+    font-size: 12px;
+  }
+  .css-guide code,
+  .css-pair-tip code {
+    font-size: 11px;
+  }
+}
+@media screen and (max-width: 600px) {
+  .app {
+    height: 100dvh;
+  }
+  .topbar {
+    height: 49px;
+    padding: 0 13px;
+  }
+  .breadcrumb {
+    font-size: 10px;
+    gap: 6px;
+    flex: 1;
+  }
+  .breadcrumb-title {
+    max-width: 64vw;
+  }
+  .breadcrumb-root,
+  .breadcrumb > svg,
+  .local-badge {
+    display: none;
+  }
+  .topbar-right {
+    padding-left: 8px;
+  }
+  .topbar .icon-btn {
+    min-width: 33px;
+    min-height: 36px;
+  }
+  .avatar {
+    height: 28px;
+    width: 28px;
+  }
+  .document-header {
+    padding: 17px 17px 19px;
+    gap: 8px;
+  }
+  .title-row {
+    gap: 4px;
+  }
+  .title-row h1 {
+    font-size: 19px;
+    max-width: calc(100vw - 100px);
+    letter-spacing: -0.55px;
+  }
+  .title-more,
+  .md-badge {
+    display: none;
+  }
+  .subtitle {
+    font-size: 10px;
+    gap: 6px;
+    margin-top: 7px;
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .subtitle > span:last-child {
+    white-space: nowrap;
+  }
+  .save-state {
+    gap: 4px;
+  }
+  .header-actions .btn.primary {
+    min-width: 39px;
+    min-height: 39px;
+    padding: 8px;
+    border-radius: 7px;
+  }
+  .header-actions .btn.primary > span,
+  .header-actions .btn.primary > .lucide-chevron-down {
+    display: none;
+  }
+  .header-actions {
+    gap: 0;
+  }
+  .workspace-nav {
+    height: 45px;
+    padding: 0 17px;
+  }
+  .nav-tabs {
+    gap: 26px;
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .nav-tabs > button {
+    font-size: 12px;
+    gap: 7px;
+    padding: 0 0 10px;
+  }
+  .new-badge {
+    display: none;
+  }
+  .mobile-preview-tab {
+    display: inline-flex;
+  }
+  .view-switch {
+    display: none;
+  }
+  .work-area.view-split .editor-panel {
+    width: 100% !important;
+  }
+  .work-area.view-split .preview-panel {
+    display: none;
+  }
+  .resize-handle {
+    display: none;
+  }
+  .design-open .design-panel {
+    width: 100%;
+  }
+  .design-open .preview-panel {
+    display: none;
+  }
+  .panel-label {
+    height: 36px;
+    min-height: 36px;
+    padding: 0 17px;
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+  .panel-label-right {
+    font-size: 8px;
+  }
+  .editor-toolbar {
+    height: 43px;
+    min-height: 43px;
+    padding: 0 6px 0 10px;
+    gap: 3px;
+  }
+  .editor-toolbar .icon-btn {
+    min-width: 35px;
+    min-height: 37px;
+    padding: 8px;
+  }
+  .editor-toolbar .icon-btn svg {
+    width: 16px;
+  }
+  .editor-toolbar i {
+    margin: 0 4px;
+  }
+  .editor-toolbar > .icon-btn {
+    min-width: 38px;
+    margin-left: 0;
+    padding: 8px;
+  }
+  .cm-editor {
+    font-size: 12px !important;
+  }
+  .cm-content {
+    padding-top: 18px !important;
+    padding-right: 12px !important;
+  }
+  .cm-gutters {
+    min-width: 33px;
+  }
+  .cm-lineNumbers .cm-gutterElement {
+    padding-left: 9px !important;
+    padding-right: 6px !important;
+  }
+  .cm-search {
+    font-size: 12px;
+  }
+  .cm-search input {
+    font-size: 16px;
+  }
+  .editor-footer,
+  .preview-footer {
+    height: 39px;
+    padding: 0 13px;
+    font-size: 9px;
+  }
+  .editor-footer > span {
+    gap: 4px;
+  }
+  .editor-footer .dot {
+    padding: 0;
+  }
+  .statusbar {
+    height: 28px;
+    padding: 0 14px;
+    font-size: 8px;
+  }
+  .statusbar > div > button,
+  .statusbar > button > span,
+  .statusbar kbd {
+    display: none;
+  }
+  .statusbar > button {
+    min-width: 29px;
+    min-height: 27px;
+  }
+  .statusbar > div {
+    max-width: calc(100% - 35px);
+  }
+  .preview-toolbar {
+    height: 42px;
+    padding: 0 13px;
+    gap: 7px;
+  }
+  .theme-selector {
+    font-size: 10px;
+    padding: 5px 7px;
+    min-height: 30px;
+    max-width: 59%;
+  }
+  .theme-selector svg {
+    margin-left: 0;
+  }
+  .paper-spec {
+    font-size: 9px;
+    white-space: nowrap;
+  }
+  .paper-spec > span {
+    padding: 0 4px;
+  }
+  .preview-settings {
+    padding: 5px;
+    min-height: 31px;
+    min-width: 31px;
+    margin-left: 0;
+  }
+  .preview-label-right > span {
+    display: none;
+  }
+  .preview-label-right .icon-btn {
+    min-width: 24px;
+    min-height: 27px;
+    padding: 4px;
+  }
+  .preview-scroll,
+  .view-preview .preview-scroll {
+    padding: 17px 14px;
+  }
+  .preview-end {
+    font-size: 8px;
+    margin-top: 12px;
+    line-height: 1.6;
+  }
+  .preview-footer .ready-status,
+  .preview-footer .warning-status {
+    font-size: 9px;
+    min-height: 32px;
+  }
+  .zoom-controls {
+    gap: 2px;
+  }
+  .zoom-controls .icon-btn {
+    min-height: 31px;
+    min-width: 27px;
+    padding: 5px;
+  }
+  .zoom-label {
+    font-size: 10px;
+    min-width: 34px;
+    min-height: 31px;
+  }
+  .fit-width {
+    font-size: 10px;
+    min-height: 31px;
+    padding: 4px 6px;
+  }
+  .preview-footer {
+    padding: 0 10px 0 13px;
+  }
+  .designer-tabs {
+    padding: 10px 12px;
+    gap: 5px;
+  }
+  .designer-tabs button {
+    font-size: 11px;
+    min-height: 37px;
+    gap: 6px;
+  }
+  .design-version {
+    font-size: 7px !important;
+    letter-spacing: 0.5px;
+  }
+  .design-scroll {
+    padding: 22px 18px;
+  }
+  .design-scroll h2 {
+    font-size: 23px;
+    letter-spacing: -0.8px;
+  }
+  .design-scroll .design-intro {
+    font-size: 12px;
+    margin-top: 8px;
+  }
+  .designer-kicker {
+    font-size: 9px;
+  }
+  .theme-search {
+    min-height: 40px;
+  }
+  .theme-search input {
+    font-size: 16px;
+  }
+  .theme-categories button {
+    font-size: 11px;
+    min-height: 34px;
+  }
+  .theme-categories {
+    gap: 3px;
+  }
+  .design-scroll .upgraded-themes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .upgraded-themes .theme-card {
+    padding: 12px 5px 10px;
+    gap: 7px;
+  }
+  .upgraded-themes .theme-card > span {
+    font-size: 10px;
+    min-height: 13px;
+    line-height: 1.4;
+  }
+  .upgraded-themes .theme-card > small {
+    font-size: 9px;
+  }
+  .upgraded-themes .theme-sheet {
+    width: 59px;
+    height: 78px;
+    padding: 9px;
+  }
+  .selected-theme-note b {
+    font-size: 12px;
+  }
+  .selected-theme-note small {
+    font-size: 11px;
+  }
+  .designer-next {
+    font-size: 12px;
+    min-height: 41px;
+  }
+  .designer-footer {
+    padding: 8px 15px;
+  }
+  .designer-footer > span {
+    font-size: 9px;
+  }
+  .designer-footer button {
+    font-size: 11px;
+    min-height: 33px;
+  }
+  .design-note {
+    font-size: 11px;
+  }
+  .design-panel .setting-heading {
+    font-size: 12px;
+    margin-top: 25px;
+  }
+  .design-panel .setting-heading > span {
+    font-size: 10px;
+  }
+  .form-label {
+    font-size: 11px;
+  }
+  .form-label select,
+  .form-label > input {
+    font-size: 16px;
+    height: 42px;
+    padding: 0 10px;
+  }
+  .form-row {
+    gap: 12px;
+  }
+  .form-label select {
+    width: 100%;
+    min-width: 0;
+  }
+  .design-panel .toggle-row {
+    font-size: 12px;
+    min-height: 32px;
+    margin: 12px 0;
+  }
+  .toggle-row small {
+    font-size: 10px;
+  }
+  .toggle-row input {
+    width: 36px;
+    height: 22px;
+  }
+  .toggle-row input:before {
+    width: 14px;
+    height: 14px;
+    left: 3px;
+    top: 3px;
+  }
+  .toggle-row input:checked:before {
+    left: 17px;
+  }
+  .column-options > button {
+    padding: 15px 7px;
+    min-height: 135px;
+  }
+  .column-options > button > span {
+    font-size: 12px;
+  }
+  .column-options > button > small {
+    font-size: 10px;
+  }
+  .field-help {
+    font-size: 11px;
+  }
+  .color-label {
+    font-size: 11px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .color-label > div {
+    gap: 8px;
+  }
+  .color-label button {
+    min-width: 23px;
+    min-height: 23px;
+  }
+  .color-label input {
+    width: 25px;
+    height: 25px;
+  }
+  .css-file-actions .btn {
+    font-size: 12px;
+    min-height: 40px;
+  }
+  .custom-css-editor .cm-editor {
+    font-size: 12px !important;
+  }
+  .css-editor-label {
+    font-size: 10px;
+  }
+  .css-editor-label > span:last-child {
+    font-size: 9px;
+  }
+  .css-validation {
+    font-size: 11px;
+  }
+  .css-guide summary,
+  .css-notices summary {
+    font-size: 11px;
+  }
+  .css-guide p,
+  .css-pair-tip p,
+  .css-notices ul {
+    font-size: 11px;
+  }
+  .css-guide code,
+  .css-pair-tip code {
+    font-size: 10px;
+  }
+  .css-pair-tip b {
+    font-size: 12px;
+  }
+  .starter-css {
+    font-size: 11px;
+    min-height: 43px;
+  }
+  .css-dot {
+    width: 5px;
+    height: 5px;
+  }
+  .modal-backdrop {
+    padding: 12px;
+  }
+  .modal {
+    padding: 27px 22px;
+    max-height: calc(100dvh - 24px);
+    border-radius: 11px;
+  }
+  .modal h2 {
+    font-size: 21px;
+  }
+  .modal .rename-input {
+    font-size: 16px;
+  }
+  .modal .btn {
+    min-height: 41px;
+    font-size: 11px;
+  }
+  .pdf-modal {
+    height: calc(100dvh - 24px);
+    padding: 20px 14px;
+  }
+  .pdf-modal-header {
+    display: block;
+    padding-right: 16px;
+  }
+  .pdf-modal-header h2 {
+    font-size: 18px;
+    padding-right: 13px;
+  }
+  .pdf-modal-header p {
+    font-size: 10px;
+    margin-bottom: 9px;
+  }
+  .pdf-modal-header .btn {
+    margin-bottom: 13px;
+  }
+  .export-menu {
+    position: fixed;
+    top: auto;
+    bottom: 14px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: 80dvh;
+    overflow: auto;
+    border-radius: 12px;
+    padding: 9px;
+    box-shadow:
+      0 0 0 100vmax #17271b45,
+      0 10px 40px #13281830;
+  }
+  .export-menu button {
+    min-height: 55px;
+    padding: 12px;
+    gap: 13px;
+  }
+  .export-menu button > span > b {
+    font-size: 13px;
+  }
+  .export-menu small {
+    font-size: 11px;
+  }
+  .export-menu .menu-heading {
+    font-size: 9px;
+    padding: 13px;
+  }
+  .dropdown.doc-dropdown {
+    min-width: 170px;
+  }
+  .dropdown.doc-dropdown button {
+    min-height: 43px;
+    font-size: 12px;
+  }
+  .toast {
+    bottom: 40px;
+    font-size: 12px;
+    padding: 12px 14px;
+    width: calc(100vw - 28px);
+    max-width: 470px;
+    line-height: 1.5;
+  }
+  .toast button {
+    min-width: 28px;
+    min-height: 28px;
+    margin-left: auto;
+  }
+  .empty-hint {
+    left: 43px;
+    font-size: 12px;
+    top: 75px;
+  }
+  .empty-hint p {
+    font-size: 11px;
+  }
+  .sidebar .brand {
+    font-size: 28px;
+  }
+  .sidebar input {
+    font-size: 16px !important;
+  }
+  .drop-overlay {
+    inset: 7px;
+    padding: 22px;
+  }
+  .drop-overlay h2 {
+    font-size: 25px;
+  }
+  .drop-overlay p {
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .local-card {
+    margin-top: 10px;
+    margin-bottom: 15px;
+  }
+  .made-with {
+    padding: 12px 0;
+  }
+  .statusbar > button > svg {
+    width: 15px;
+  }
+  .design-scroll .reset-design > button {
+    min-height: 32px;
+    font-size: 11px;
+  }
+}
+@media screen and (max-width: 359px) {
+  .title-row h1 {
+    font-size: 17px;
+  }
+  .nav-tabs {
+    gap: 22px;
+  }
+  .nav-tabs > button {
+    font-size: 11px;
+  }
+  .subtitle {
+    font-size: 9px;
+  }
+  .paper-spec {
+    display: none;
+  }
+  .theme-selector {
+    max-width: calc(100% - 44px);
+  }
+  .design-scroll {
+    padding: 18px 13px;
+  }
+  .upgraded-themes .theme-card > span {
+    font-size: 9px;
+  }
+  .designer-tabs {
+    padding: 8px;
+  }
+  .designer-tabs button {
+    font-size: 10px;
+  }
+  .design-version {
+    display: none;
+  }
+  .color-label {
+    display: block;
+  }
+  .color-label > div {
+    margin-top: 10px;
+  }
+  .preview-footer .warning-status {
+    max-width: 135px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .designer-footer {
+    padding: 8px 12px;
+  }
+}
+@media screen and (max-height: 700px) {
+  .local-card {
+    display: none;
+  }
+  .sidebar-bottom {
+    padding-top: 8px;
+  }
+  .brand {
+    height: 65px;
+  }
+  .workspace-label {
+    padding-bottom: 12px;
+  }
+  .import-side {
+    margin-bottom: 8px;
+  }
+  .search-wrap {
+    margin-top: 12px;
+    margin-bottom: 12px;
+  }
+}
+@media screen and (max-height: 480px) {
+  .document-header {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  .topbar {
+    height: 40px;
+  }
+  .workspace-nav {
+    height: 37px;
+  }
+  .subtitle {
+    margin-top: 3px;
+  }
+  .panel-label {
+    height: 30px;
+    min-height: 30px;
+  }
+  .editor-toolbar,
+  .preview-toolbar {
+    height: 36px;
+    min-height: 36px;
+  }
+  .statusbar {
+    display: none;
+  }
+  .sidebar .brand {
+    height: 52px;
+  }
+  .local-card,
+  .made-with {
+    display: none;
+  }
+  .side-tabs {
+    margin-top: 0;
+  }
+  .sidebar-bottom {
+    padding-top: 0;
+  }
+  .side-bottom-row {
+    padding-bottom: 6px;
+  }
+  .view-split .editor-panel {
+    height: auto;
+  }
+  .work-area.view-split:not(.design-open) {
+    flex-direction: row;
+  }
+  .view-split .editor-panel {
+    width: 46% !important;
+    height: auto;
+  }
+  .view-split .resize-handle {
+    display: none;
+  }
+  .preview-label-right {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .doc-more {
+    opacity: 1;
+  }
+  .theme-card,
+  .theme-categories button,
+  .designer-tabs button {
+    touch-action: manipulation;
+  }
+  .topbar .icon-btn,
+  .sidebar .icon-btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .editor-toolbar .icon-btn {
+    min-height: 40px;
+  }
+  .editor-toolbar {
+    min-height: 44px;
+  }
+  .new-doc,
+  .import-side {
+    min-height: 44px;
+  }
+  .view-switch button {
+    min-width: 40px;
+    min-height: 35px;
+  }
+}
+@supports (padding: env(safe-area-inset-top)) {
+  @media screen and (max-width: 1100px) {
+    .app {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .sidebar {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .modal-backdrop {
+      padding-top: max(12px, env(safe-area-inset-top));
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+    }
+  }
+}
+@media screen and (max-width: 1100px) {
+  .sidebar-scrim {
+    left: min(260px, 85vw);
+  }
+}
