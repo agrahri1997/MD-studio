@@ -91,10 +91,10 @@ This page confirms page break handling across printed sheets.
 > "A little less friction. A little more flow." — ForgeFlow AI
 `;
 
-// Clear and type production content
+// Clear and insert production content
 await page.locator(".cm-content").click();
 await page.keyboard.press("Control+A");
-await page.keyboard.type(productionSource);
+await page.keyboard.insertText(productionSource);
 await page.waitForTimeout(1000);
 
 // Verify live preview rendered
