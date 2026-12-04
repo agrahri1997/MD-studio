@@ -60,6 +60,7 @@ export function ForgeSelect({
 
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const keyboardNavRef = useRef(false);
   const listboxId = useId();
   const triggerId = useId();
 
@@ -143,43 +144,67 @@ export function ForgeSelect({
     triggerRef.current?.focus();
   }
 
-  function handleKeyDown(e: React.KeyboardEvent<HTMLButtonElement>) {
-    if (disabled) return;
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      if (!open) {
-        setOpen(true);
-      } else {
+  useEffect(() => {
+    if (!open) return;
+    const onDocKeyDown = (e: KeyboardEvent) => {
+      if (disabled) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        e.stopPropagation();
+        keyboardNavRef.current = true;
         setActiveIndex((i) => (i + 1) % Math.max(1, normalized.length));
-      }
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      if (!open) {
-        setOpen(true);
-      } else {
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        e.stopPropagation();
+        keyboardNavRef.current = true;
         setActiveIndex((i) =>
           i <= 0 ? Math.max(0, normalized.length - 1) : i - 1,
         );
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        e.stopPropagation();
+        keyboardNavRef.current = true;
+        setActiveIndex(0);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        e.stopPropagation();
+        keyboardNavRef.current = true;
+        setActiveIndex(Math.max(0, normalized.length - 1));
+      } else if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        e.stopPropagation();
+        const item = normalized[activeIndex];
+        if (item) {
+          setOpen(false);
+          if (item.value !== currentValue) {
+            onChange(item.value);
+          }
+          triggerRef.current?.focus();
+        }
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(false);
+        triggerRef.current?.focus();
+      } else if (e.key === "Tab") {
+        setOpen(false);
       }
-    } else if (e.key === "Home" && open) {
-      e.preventDefault();
-      setActiveIndex(0);
-    } else if (e.key === "End" && open) {
-      e.preventDefault();
-      setActiveIndex(Math.max(0, normalized.length - 1));
-    } else if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      if (!open) {
-        setOpen(true);
-      } else if (normalized[activeIndex]) {
-        commitSelection(normalized[activeIndex].value);
-      }
-    } else if (e.key === "Escape" && open) {
+    };
+    document.addEventListener("keydown", onDocKeyDown, true);
+    return () => document.removeEventListener("keydown", onDocKeyDown, true);
+  }, [open, activeIndex, disabled, currentValue, normalized, onChange]);
+
+  function handleTriggerKeyDown(e: React.KeyboardEvent<HTMLButtonElement>) {
+    if (disabled || open) return;
+    if (
+      e.key === "ArrowDown" ||
+      e.key === "ArrowUp" ||
+      e.key === "Enter" ||
+      e.key === " "
+    ) {
       e.preventDefault();
       e.stopPropagation();
-      setOpen(false);
-    } else if (e.key === "Tab" && open) {
-      setOpen(false);
+      setOpen(true);
     }
   }
 
@@ -204,8 +229,15 @@ export function ForgeSelect({
         data-value={currentValue}
         disabled={disabled}
         className="forge-select-trigger"
-        onClick={() => !disabled && setOpen((v) => !v)}
-        onKeyDown={handleKeyDown}
+        onClick={() => {
+          if (disabled) return;
+          setOpen((v) => {
+            const next = !v;
+            if (next) triggerRef.current?.focus();
+            return next;
+          });
+        }}
+        onKeyDown={handleTriggerKeyDown}
       >
         <span
           className="forge-select-value"
@@ -261,7 +293,12 @@ export function ForgeSelect({
                   style={
                     opt.fontFamily ? { fontFamily: opt.fontFamily } : undefined
                   }
-                  onMouseEnter={() => setActiveIndex(idx)}
+                  onMouseMove={() => {
+                    if (keyboardNavRef.current) {
+                      keyboardNavRef.current = false;
+                    }
+                    if (activeIndex !== idx) setActiveIndex(idx);
+                  }}
                   onMouseDown={(e) => {
                     e.preventDefault();
                     commitSelection(opt.value);
