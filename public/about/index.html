@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>About MD Studio — Local-First Privacy Architecture &amp; Apache-2.0 Open Source | ForgeGrow AI</title>
+    <meta
+      name="description"
+      content="Learn how MD Studio stores documents locally in browser IndexedDB, isolates custom CSS, protects against XSS, and releases under Apache-2.0 with zero paywalls."
+    />
+    <link rel="canonical" href="https://md.forgegrowai.com/about" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ForgeGrow AI" />
+    <meta property="og:title" content="About MD Studio — Local-First Privacy &amp; Apache-2.0 | ForgeGrow AI" />
+    <meta property="og:description" content="Technical overview of MD Studio's local-first IndexedDB storage, Chromium print security hardening, feature comparison, and open-source license." />
+    <meta property="og:url" content="https://md.forgegrowai.com/about" />
+    <meta property="og:image" content="https://md.forgegrowai.com/logo.png" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="stylesheet" href="/seo.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How is MD Studio different from typical free online Markdown to PDF converters?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Most online converters impose daily page limits, add watermarks, lack multi-document version history, or upload your Markdown into third-party storage. MD Studio is Apache-2.0 open source, stores everything in your browser's IndexedDB, offers 18 editorial themes and custom CSS, and prints tagged PDFs with zero watermarks."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What security controls protect PDF generation and rendered previews?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Browser previews are sanitized with DOMPurify blocking scripts, iframes, objects, embeds, forms, and unsafe URI schemes; custom CSS is parsed via PostCSS stripping @import rules and UI selectors; and Chromium PDF generation runs with JavaScript disabled, blocked outbound HTTP/file SSRF routes, and bundled local fonts."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I self-host MD Studio?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Clone the Apache-2.0 repository, install Node.js 20.19+, run npm ci and npm run build, and start the bundled Express + Chromium server with npm start or the included Dockerfile."
+            }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <header class="seo-header">
+      <nav class="seo-nav" aria-label="Primary navigation">
+        <a class="seo-brand" href="/">
+          <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="#14281D" />
+            <path d="M7.5 22.5V9.5h3.1l5.4 7.4 5.4-7.4h3.1v13h-3.1v-7.9l-4.2 5.7h-2.4l-4.2-5.7v7.9H7.5z" fill="#FAF7F1" />
+            <circle cx="24.5" cy="7.5" r="2.5" fill="#F04E23" />
+          </svg>
+          <strong>md<span>studio.</span></strong>
+        </a>
+        <div class="seo-nav-links">
+          <a href="/markdown-opener">Markdown Opener</a>
+          <a href="/markdown-to-pdf">Markdown to PDF</a>
+          <a href="/ai-markdown-to-pdf">AI to PDF</a>
+          <a href="/about" aria-current="page">About</a>
+        </div>
+        <a class="cta-btn" href="/">Launch MD Studio →</a>
+      </nav>
+    </header>
+
+    <main class="seo-main">
+      <section class="hero-card">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> ARCHITECTURE &amp; OPEN SOURCE</div>
+        <h1>About MD Studio — Local-First Privacy, Print Fidelity &amp; Apache-2.0 Open Source</h1>
+        <p class="lead">
+          MD Studio is built by <a href="https://forgegrowai.com" target="_blank" rel="noopener noreferrer">ForgeGrow AI</a> to make turning raw Markdown into executive-quality PDFs fast, private, and completely free of paywalls.
+        </p>
+        <div class="hero-actions">
+          <a class="cta-btn" href="/">Open MD Studio →</a>
+          <a class="cta-btn cta-btn-secondary" href="https://github.com/agrahri1997/MD-studio" target="_blank" rel="noopener noreferrer">View GitHub Repository</a>
+        </div>
+      </section>
+
+      <section class="section-card">
+        <h2>MD Studio vs. Paywalled Online Converters</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Capability</th>
+              <th>MD Studio (Apache-2.0)</th>
+              <th>Typical Web Converters</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Document Persistence</td>
+              <td>Local browser IndexedDB + 20 version snapshots + conflict copies</td>
+              <td>Ephemeral session or mandatory cloud account</td>
+            </tr>
+            <tr>
+              <td>Editorial Themes &amp; Columns</td>
+              <td>18 built-in themes, 1-column &amp; 2-column magazine layouts, sandboxed CSS</td>
+              <td>1 plain stylesheet or paywalled templates</td>
+            </tr>
+            <tr>
+              <td>PDF Engine Quality</td>
+              <td>Tagged searchable text, repeating table headers, cover, TOC, Indic Noto fonts</td>
+              <td>Basic print dump or image screenshot</td>
+            </tr>
+            <tr>
+              <td>Accounts &amp; Watermarks</td>
+              <td>Zero signup, zero watermarks, unlimited exports</td>
+              <td>Daily quota caps or watermarked free tier</td>
+            </tr>
+            <tr>
+              <td>Self-Hosting</td>
+              <td>Full source &amp; Dockerfile licensed under Apache-2.0</td>
+              <td>Closed-source SaaS only</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="section-card">
+        <h2>Privacy &amp; Security Architecture</h2>
+        <ul>
+          <li><strong>Local-First Browser Storage:</strong> Writing, outline building, HTML export, and revision diffs execute entirely on your device inside IndexedDB. Browser Print also runs offline.</li>
+          <li><strong>DOMPurify &amp; PostCSS Sandboxing:</strong> Rendered HTML strips scripts, iframes, objects, embeds, forms, and unsafe URLs. Custom CSS compiles through PostCSS, scoping rules strictly to <code>.doc-content</code> and removing <code>@import</code> rules.</li>
+          <li><strong>Hardened In-Memory PDF Worker:</strong> Exported HTML renders in an isolated Chromium context with <code>javaScriptEnabled: false</code>, strict request routing that blocks local file or private-network SSRF targets, request body limits (2 MB), bounded concurrency, and in-memory cleanup without saving documents to disk.</li>
+        </ul>
+      </section>
+
+      <section class="section-card">
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>Can anyone inspect the source code or contribute new themes?</h3>
+          <p>Yes—MD Studio is open source under the permissive Apache License 2.0. Contributions, bug reports, and new theme PRs are welcome on GitHub.</p>
+        </div>
+        <div class="faq-item">
+          <h3>What happens if I open MD Studio across two browser tabs?</h3>
+          <p>Transactional revision checks detect stale parallel writes and save non-destructive conflict copies so neither tab overwrites the other's work.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Where can I report a security vulnerability?</h3>
+          <p>Please report suspected security vulnerabilities responsibly to <code>admin@forgegrowai.com</code> as outlined in <code>SECURITY.md</code>.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="seo-footer">
+      <div class="seo-footer-inner">
+        <span>MD Studio — Built by <a href="https://forgegrowai.com" target="_blank" rel="noopener noreferrer">ForgeGrow AI</a> · Open-Source (Apache-2.0)</span>
+        <div class="seo-footer-links">
+          <a href="/">Launch Editor</a>
+          <a href="/markdown-opener">Markdown Opener</a>
+          <a href="/markdown-to-pdf">Markdown to PDF</a>
+          <a href="/ai-markdown-to-pdf">AI to PDF</a>
+          <a href="/about">About &amp; Privacy</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

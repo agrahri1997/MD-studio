@@ -24,6 +24,13 @@ export function compileCSS(source: string): CSSResult {
       c.remove();
     });
     root.walkAtRules((rule) => {
+      if (rule.name.toLowerCase() === "import") {
+        notices.add(
+          "@import is not applied. Use Page setup for paper settings; remote imports are disabled.",
+        );
+        rule.remove();
+        return;
+      }
       if (
         rule.name.toLowerCase() !== "media" ||
         !/^(print|screen|all)(\s+and\s+\([\w\s:.-]+\))*$/i.test(

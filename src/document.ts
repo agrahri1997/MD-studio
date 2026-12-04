@@ -80,7 +80,7 @@ export function render(source: string) {
   }) as string;
   const clean = DOMPurify.sanitize(raw, {
     ADD_ATTR: ["target"],
-    FORBID_TAGS: ["style", "form", "iframe"],
+    FORBID_TAGS: ["style", "form", "iframe", "script", "object", "embed"],
     FORBID_ATTR: ["style"],
   });
   const root = document.createElement("div");
@@ -110,10 +110,23 @@ export function render(source: string) {
       );
     } else el.remove();
   });
+  const SAFE_HREF = /^(?:https?:|mailto:|tel:|#|\/)/i;
+  const SAFE_IMG_SRC =
+    /^(?:https?:|data:image\/(?:png|jpe?g|gif|webp|avif|bmp);base64,|\/)/i;
   root.querySelectorAll("a").forEach((a) => {
-    if (!a.getAttribute("href")?.startsWith("#")) {
+    const href = (a.getAttribute("href") || "").trim();
+    if (href && !SAFE_HREF.test(href)) {
+      a.removeAttribute("href");
+    }
+    if (!href.startsWith("#")) {
       a.target = "_blank";
       a.rel = "noopener noreferrer";
+    }
+  });
+  root.querySelectorAll("img").forEach((img) => {
+    const src = (img.getAttribute("src") || "").trim();
+    if (!src || !SAFE_IMG_SRC.test(src)) {
+      img.remove();
     }
   });
   return root.innerHTML;

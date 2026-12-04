@@ -223,6 +223,7 @@ function App() {
   const scrollLockRef = useRef<ScrollSyncLock>({ source: null, timer: null });
   const pendingPasteSyncRef = useRef<"full" | "partial" | null>(null);
   const cancellingRenameRef = useRef(false);
+  const pendingOpenConsumedRef = useRef(false);
   function enterFocus() {
     focusContext.current = { tab, view };
     setFocusMode(true);
@@ -354,6 +355,40 @@ function App() {
   useEffect(() => {
     wakePdfService();
   }, []);
+  useEffect(() => {
+    if (!workspace.ready || pendingOpenConsumedRef.current) return;
+    pendingOpenConsumedRef.current = true;
+    try {
+      const raw = sessionStorage.getItem("mdstudio_pending_open");
+      if (!raw) return;
+      sessionStorage.removeItem("mdstudio_pending_open");
+      const payload = JSON.parse(raw) as { name?: unknown; source?: unknown };
+      if (
+        typeof payload?.source !== "string" ||
+        !payload.source.trim() ||
+        payload.source.length > 8 * 1024 * 1024
+      ) {
+        return;
+      }
+      const rawName =
+        typeof payload.name === "string"
+          ? payload.name.replace(/\.(md|markdown|txt)$/i, "").trim()
+          : "";
+      const extracted = extractPrimaryHeading(payload.source);
+      const nextDoc = makeDoc(
+        extracted || rawName || "Opened document",
+        payload.source,
+      );
+      setDocs((ds) => [nextDoc, ...ds]);
+      setId(nextDoc.id);
+      setHubView("editor");
+      setTab("editor");
+      setModal("");
+      notify(`Opened "${nextDoc.name}" in MD Studio.`);
+    } catch {
+      /* Ignore malformed session handoff payloads safely. */
+    }
+  }, [workspace.ready]);
   useEffect(() => {
     document.title = `${doc.name} — MD Studio · ForgeGrow AI`;
   }, [doc.name]);

@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Free Online Markdown Opener &amp; .md File Viewer (Local-First, Zero Upload) | MD Studio</title>
+    <meta
+      name="description"
+      content="Open and view .md and .markdown files instantly in your browser with zero uploads and no account required. Edit side-by-side or export to 18 editorial PDF themes."
+    />
+    <link rel="canonical" href="https://md.forgegrowai.com/markdown-opener" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ForgeGrow AI" />
+    <meta property="og:title" content="Free Online Markdown Opener &amp; .md File Viewer | MD Studio" />
+    <meta property="og:description" content="Open, view, edit, and convert local .md files right in your browser with IndexedDB persistence and 18 print themes." />
+    <meta property="og:url" content="https://md.forgegrowai.com/markdown-opener" />
+    <meta property="og:image" content="https://md.forgegrowai.com/logo.png" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="stylesheet" href="/seo.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How do I open a .md file online without installing software?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Drag and drop any .md, .markdown, or .txt file into the dropzone on md.forgegrowai.com/markdown-opener or choose Choose .md File. It opens immediately in MD Studio's split-pane viewer with formatted headings, tables, task lists, and code blocks."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Are my Markdown files uploaded to a server when opening them?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Opening, viewing, editing, and autosaving .md files happen locally inside your browser using the FileReader API, DOMPurify sanitization, and IndexedDB storage."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I open a README.md alongside a custom CSS file?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Launch MD Studio to drag multiple .md and .css files—or even an exported .zip bundle—directly into the workspace."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What formats can I export after opening a Markdown file?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "You can export tagged print-ready A4 or Letter PDFs, standalone styled HTML documents, unaltered lossless Markdown, or reusable project ZIP archives."
+            }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <header class="seo-header">
+      <nav class="seo-nav" aria-label="Primary navigation">
+        <a class="seo-brand" href="/">
+          <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="#14281D" />
+            <path d="M7.5 22.5V9.5h3.1l5.4 7.4 5.4-7.4h3.1v13h-3.1v-7.9l-4.2 5.7h-2.4l-4.2-5.7v7.9H7.5z" fill="#FAF7F1" />
+            <circle cx="24.5" cy="7.5" r="2.5" fill="#F04E23" />
+          </svg>
+          <strong>md<span>studio.</span></strong>
+        </a>
+        <div class="seo-nav-links">
+          <a href="/markdown-opener" aria-current="page">Markdown Opener</a>
+          <a href="/markdown-to-pdf">Markdown to PDF</a>
+          <a href="/ai-markdown-to-pdf">AI to PDF</a>
+          <a href="/about">About</a>
+        </div>
+        <a class="cta-btn" href="/">Launch MD Studio →</a>
+      </nav>
+    </header>
+
+    <main class="seo-main">
+      <section class="hero-card">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> FREE ONLINE .MD FILE VIEWER</div>
+        <h1>Free Online Markdown Opener &amp; .md File Viewer (Local-First, Zero Upload)</h1>
+        <p class="lead">
+          Open, inspect, edit, and export any <code>.md</code>, <code>.markdown</code>, or documentation file directly inside your browser. Your text is parsed locally on your device—no sign-in walls, file upload queues, or proprietary formats.
+        </p>
+
+        <div class="dropzone-panel" id="md-dropzone">
+          <div class="dropzone-top">
+            <span class="dropzone-title">Drop your .md file here or paste Markdown below</span>
+            <div>
+              <input id="md-file-input" type="file" accept=".md,.markdown,.txt" hidden />
+              <button type="button" class="cta-btn cta-btn-secondary" id="md-pick-btn">Choose .md file</button>
+            </div>
+          </div>
+          <label for="md-paste-input" class="dropzone-note">Paste Markdown text to open it immediately in MD Studio:</label>
+          <textarea id="md-paste-input" class="dropzone-paste" placeholder="# Project Notes&#10;&#10;Paste README.md content, engineering specs, or AI chat Markdown here..."></textarea>
+          <div class="dropzone-actions">
+            <span class="dropzone-note">Processed locally in your browser via <code>sessionStorage</code> &amp; IndexedDB.</span>
+            <button type="button" class="cta-btn" id="md-open-btn">Open in MD Studio →</button>
+          </div>
+          <div class="dropzone-error" id="md-dropzone-error" hidden role="alert"></div>
+        </div>
+      </section>
+
+      <section class="section-card">
+        <h2>Why Use a Dedicated Browser Markdown Opener Instead of Raw Text?</h2>
+        <p>
+          Plain-text editors like Notepad, TextEdit, or raw GitHub blobs show hashes, pipe separators, and fenced ticks instead of readable typography. Downloading a repository's <code>README.md</code>, an architecture ADR, a client proposal, or an AI-generated report often forces you to hunt for heavy desktop software or paid online viewers just to read a cleanly rendered page.
+        </p>
+        <p>
+          <strong>MD Studio</strong> turns any browser into an instant, publication-grade <strong>.md file opener</strong> and dual-pane workbench. The moment you drop a file above or open it inside the main studio, MD Studio extracts the primary <code># H1</code> heading into your document bar and outline, highlights fenced syntax cleanly in CodeMirror 6, and renders GitHub-Flavored Markdown (tables, task checkboxes, blockquotes, footnotes, and highlighted text) on physical A4 or Letter paper.
+        </p>
+        <div class="grid-2">
+          <div class="feature-tile">
+            <h3>100% Local File Opening</h3>
+            <p>Reading <code>.md</code> files never uploads your source text to external cloud storage. Your workspace persists automatically in transactional browser IndexedDB with 20 version checkpoints.</p>
+          </div>
+          <div class="feature-tile">
+            <h3>Instant Outline &amp; Scroll Sync</h3>
+            <p>Long technical specs and 70-page documentation files get collapsible <code>H1–H4</code> sidebar navigation with scroll-synchronized editor and paper preview panes.</p>
+          </div>
+          <div class="feature-tile">
+            <h3>Lossless Round-Trip Fidelity</h3>
+            <p>MD Studio preserves your exact CRLF or LF source line endings, UTF-8 BOM, code fences, and footnote references without rewriting your Markdown behind your back.</p>
+          </div>
+          <div class="feature-tile">
+            <h3>One-Click Print &amp; PDF Proof</h3>
+            <p>Switch seamlessly from reading an opened Markdown file to exporting standalone styled HTML, copying HTML/Markdown, or verifying exact page breaks in the built-in PDF proof viewer.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-card">
+        <h2>Supported Markdown Syntax &amp; Document Extensions</h2>
+        <ul>
+          <li><strong>File formats:</strong> <code>.md</code>, <code>.markdown</code>, <code>.txt</code>, companion <code>.css</code> stylesheets, and lossless <code>.zip</code> MD Studio bundles.</li>
+          <li><strong>Rich formatting:</strong> Headings <code>H1–H6</code>, GFM tables, nested lists, task checklists (<code>- [x]</code>), fenced code blocks with language tags, <code>==highlighted text==</code>, and linked footnotes (<code>[^1]</code>).</li>
+          <li><strong>Multilingual &amp; Indic Scripts:</strong> Built-in local Noto font coverage for Devanagari, Bengali, Gujarati, Gurmukhi, Tamil, Telugu, Kannada, Malayalam, and Odia scripts.</li>
+        </ul>
+        <p>
+          Need a styled PDF or clean multi-column handout after opening your file? Explore <a href="/markdown-to-pdf">Markdown to PDF themes</a> or our guide for <a href="/ai-markdown-to-pdf">formatting ChatGPT, Claude &amp; Gemini exports</a>.
+        </p>
+      </section>
+
+      <section class="section-card">
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>How do I open a .md file online without installing software?</h3>
+          <p>Drop your <code>.md</code> or <code>.markdown</code> file onto the box at the top of this page or click <strong>Choose .md file</strong>. MD Studio opens the formatted document and live editor immediately.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Are my Markdown files uploaded when I view them?</h3>
+          <p>No. Viewing, editing, outline generation, HTML export, and IndexedDB storage run purely inside your browser. Only explicit server PDF export sends rendered HTML in-memory to generate a Chromium PDF.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Does MD Studio strip or sanitize unsafe HTML in untrusted .md files?</h3>
+          <p>Yes. All rendered Markdown passes through DOMPurify to block executable scripts, iframes, objects, embeds, forms, and <code>javascript:</code> links while leaving your raw source untouched.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Is MD Studio free and open source?</h3>
+          <p>Yes—MD Studio is licensed under Apache-2.0 by <a href="https://forgegrowai.com" target="_blank" rel="noopener noreferrer">ForgeGrow AI</a> with zero accounts or watermarks.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="seo-footer">
+      <div class="seo-footer-inner">
+        <span>MD Studio — Built by <a href="https://forgegrowai.com" target="_blank" rel="noopener noreferrer">ForgeGrow AI</a> · Open-Source (Apache-2.0)</span>
+        <div class="seo-footer-links">
+          <a href="/">Launch Editor</a>
+          <a href="/markdown-opener">Markdown Opener</a>
+          <a href="/markdown-to-pdf">Markdown to PDF</a>
+          <a href="/ai-markdown-to-pdf">AI to PDF</a>
+          <a href="/about">About &amp; Privacy</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="/markdown-opener/opener.js" defer></script>
+  </body>
+</html>

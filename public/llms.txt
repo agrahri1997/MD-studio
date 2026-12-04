@@ -1,0 +1,23 @@
+# MD Studio by ForgeGrow AI
+
+> Free, open-source, local-first Markdown opener, editor, and print-ready PDF converter running directly in the browser with zero signup required.
+
+## Core Capabilities
+
+- **Online `.md` File Opener & Viewer**: Drag, drop, or paste `.md`, `.markdown`, or `.txt` files directly at `/markdown-opener` or `/` with instant rendering and zero cloud uploads.
+- **Local-First IndexedDB Persistence**: Documents, custom CSS stylesheets, design preferences, and up to 20 version history snapshots per document are saved transactional-safely inside your browser's IndexedDB.
+- **18 Editorial Print Themes & Custom CSS**: Switch between Single-column and Two-column magazine layouts, Letter or A4 paper, portrait or landscape orientation, custom margins, cover pages, auto-generated TOCs, and sandboxed custom CSS.
+- **Print-Ready Chromium PDF & HTML Export**: Export tagged, searchable PDFs (with bundled Devanagari, Bengali, Gujarati, Gurmukhi, Tamil, Telugu, Kannada, Malayalam, and Odia Noto fonts), standalone `.html`, lossless `.md` source, or `.zip` project bundles.
+- **Open Source (Apache-2.0)**: Permissively licensed by ForgeGrow AI. No accounts, telemetry walls, or subscription paywalls.
+
+## Canonical URLs
+
+- App Workspace: https://md.forgegrowai.com/
+- Markdown File Opener & Dropzone: https://md.forgegrowai.com/markdown-opener
+- Markdown to PDF Converter: https://md.forgegrowai.com/markdown-to-pdf
+- AI Chat (ChatGPT / Claude / Gemini) Markdown to PDF: https://md.forgegrowai.com/ai-markdown-to-pdf
+- Architecture, Privacy & Comparison: https://md.forgegrowai.com/about
+
+## Ecosystem
+
+Built by **ForgeGrow AI** — https://forgegrowai.com

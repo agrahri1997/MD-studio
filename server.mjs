@@ -1,22 +1,48 @@
 import express from "express";
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
+import { resolve as resolvePath } from "node:path";
 const app = express();
 app.disable("x-powered-by");
-app.use(express.json({ limit: "24mb" }));
+app.set("trust proxy", 1);
+app.use(express.json({ limit: "2mb" }));
 let browser,
   launchPromise,
   active = 0;
 const clients = new Map();
-const WINDOW = 60000,
-  LIMIT = 60;
+const WINDOW = 10 * 60 * 1000,
+  LIMIT = Number(process.env.RATE_LIMIT_MAX || 15);
 
 const ALLOWED_CORS_ORIGINS = new Set([
-  "https://md.forgeflowai.in",
   "https://md.forgegrowai.com",
   "https://forgegrowai.com",
   "https://www.forgegrowai.com",
 ]);
+
+function isLoopbackIp(ip) {
+  return /^(::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/i.test(String(ip || ""));
+}
+
+const SAFE_DATA_URL_PREFIXES = [
+  "data:font/",
+  "data:application/font",
+  "data:image/png",
+  "data:image/jpeg",
+  "data:image/webp",
+  "data:image/gif",
+];
+
+function isAllowedPdfResourceUrl(rawUrl) {
+  if (rawUrl === "about:blank") return true;
+  const lower = String(rawUrl || "").trim().toLowerCase();
+  if (lower.startsWith("data:text/html") || lower.startsWith("data:image/svg+xml")) {
+    return false;
+  }
+  if (lower.startsWith("data:")) {
+    return SAFE_DATA_URL_PREFIXES.some((prefix) => lower.startsWith(prefix));
+  }
+  return false;
+}
 
 function isAllowedOrigin(origin) {
   if (!origin) return false;
@@ -109,12 +135,30 @@ app.get("/api/health", (_, res) =>
   res.json({ status: "ok", activeJobs: active }),
 );
 app.post("/api/pdf", async (req, res) => {
+  const now = Date.now(),
+    ip = req.ip || "unknown";
+  for (const [key, v] of clients) if (v.expires < now) clients.delete(key);
+  const enforceRateLimit =
+    process.env.NODE_ENV === "production" ||
+    process.env.ENFORCE_RATE_LIMIT === "1" ||
+    !isLoopbackIp(ip);
+  if (enforceRateLimit) {
+    const bucket = clients.get(ip) || { count: 0, expires: now + WINDOW };
+    bucket.count++;
+    clients.set(ip, bucket);
+    if (bucket.count > LIMIT) {
+      res.set("Retry-After", String(Math.ceil((bucket.expires - now) / 1000)));
+      return res.status(429).json({
+        error: "Too many PDF requests. Please wait a few minutes and retry.",
+      });
+    }
+  }
   const body = req.body;
   if (
     !body ||
     typeof body.html !== "string" ||
     typeof body.css !== "string" ||
-    body.html.length > 20 * 1024 * 1024 ||
+    body.html.length > 2 * 1024 * 1024 ||
     body.css.length > 500000 ||
     !["A4", "Letter"].includes(body.paper) ||
     !["portrait", "landscape"].includes(body.orientation) ||
@@ -130,19 +174,7 @@ app.post("/api/pdf", async (req, res) => {
     return res
       .status(400)
       .json({ error: "Invalid document or page settings." });
-  const now = Date.now(),
-    ip = req.ip || "unknown";
-  for (const [key, v] of clients) if (v.expires < now) clients.delete(key);
-  const bucket = clients.get(ip) || { count: 0, expires: now + WINDOW };
-  bucket.count++;
-  clients.set(ip, bucket);
-  if (bucket.count > LIMIT) {
-    res.set("Retry-After", String(Math.ceil((bucket.expires - now) / 1000)));
-    return res.status(429).json({
-      error: "Too many PDF requests. Please wait a minute and retry.",
-    });
-  }
-  if (active >= 3) {
+  if (active >= 2) {
     res.set("Retry-After", "3");
     return res
       .status(429)
@@ -171,7 +203,12 @@ app.post("/api/pdf", async (req, res) => {
       serviceWorkers: "block",
     });
     if (cancelled || expired) throw Error("Cancelled");
-    await context.route("**/*", (r) => r.abort());
+    await context.route("**/*", (route) => {
+      if (isAllowedPdfResourceUrl(route.request().url())) {
+        return route.continue();
+      }
+      return route.abort();
+    });
     const page = await context.newPage();
     await page.emulateMedia({ media: "print" });
     const embeddedFonts = selectEmbeddedFonts(body.html);
@@ -272,11 +309,29 @@ app.use((err, req, res, next) => {
   if (err?.type === "entity.too.large")
     return res.status(413).json({
       error:
-        "This export exceeds the 24 MB request limit. Reduce embedded image sizes.",
+        "This export exceeds the 2 MB request limit. Reduce embedded image sizes.",
     });
   if (err instanceof SyntaxError)
     return res.status(400).json({ error: "Invalid JSON request." });
   next(err);
+});
+const STATIC_HTML_ROUTES = new Set([
+  "/markdown-opener",
+  "/markdown-to-pdf",
+  "/ai-markdown-to-pdf",
+  "/about",
+]);
+app.use((req, res, next) => {
+  if (req.method !== "GET") return next();
+  const cleanPath = req.path.replace(/\/+$/, "");
+  if (STATIC_HTML_ROUTES.has(cleanPath)) {
+    const dir =
+      process.env.NODE_ENV === "production" || process.argv.includes("--production")
+        ? "dist"
+        : "public";
+    return res.sendFile(resolvePath(process.cwd(), dir, cleanPath.slice(1), "index.html"));
+  }
+  next();
 });
 if (process.env.NODE_ENV === "production" || process.argv.includes("--production"))
   app.use(express.static("dist"));

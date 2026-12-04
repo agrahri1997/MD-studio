@@ -1,7 +1,8 @@
 {
+  "id": "https://md.forgegrowai.com/",
   "name": "MD Studio · ForgeGrow AI",
   "short_name": "MD Studio",
-  "description": "A local-first Markdown publishing studio by ForgeGrow AI for turning Markdown into beautifully formatted documents and PDFs.",
+  "description": "Open, view, edit, and convert .md files to print-ready PDFs locally in your browser. 18 editorial themes, zero signup. Open-source by ForgeGrow AI.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
