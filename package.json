@@ -8,7 +8,8 @@
     "start": "NODE_ENV=production node server.mjs",
     "test": "node tests/smoke.mjs && node tests/interactions.mjs && node tests/upgrades.mjs && node tests/responsive.mjs && node tests/audit-toc.mjs && node tests/release.mjs && node tests/migration.mjs && node tests/accessibility.mjs && node tests/service.mjs && node tests/pagebreak.mjs",
     "setup": "playwright install --with-deps chromium",
-    "test:webkit": "node tests/webkit.mjs"
+    "test:webkit": "node tests/webkit.mjs",
+    "demo:video": "node scripts/record-demo.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "6.11.1",

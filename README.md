@@ -3,6 +3,8 @@
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-14281D.svg)](LICENSE)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-md.forgegrowai.com-F04E23.svg)](https://md.forgegrowai.com)
 
+![MD Studio Demo](demos/md-studio-hero.gif)
+
 A local-first Markdown opener, split-pane editor, and document-design studio built with React, TypeScript, CodeMirror 6, Vite, Marked, DOMPurify, and a hardened Express/Chromium print microservice. Open `.md` files directly in your browser or convert Markdown to publication-grade A4/Letter PDFs with zero signup or watermarks.
 
 **Built by [ForgeGrow AI](https://forgegrowai.com)** — open-source under the Apache License 2.0.
