@@ -616,9 +616,10 @@
     font-size: 12px;
   }
   .design-panel .form-label input,
-  .design-panel .form-label select {
-    font-size: 14px;
-    height: 42px;
+  .design-panel .form-label select,
+  .design-panel .form-label .forge-select-trigger {
+    font-size: 13px;
+    height: 40px;
   }
   .design-panel .toggle-row {
     font-size: 12px;

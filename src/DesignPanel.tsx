@@ -20,6 +20,7 @@ import {
 import { defaults, type Settings } from "./document";
 import { themeLibrary } from "./themes";
 import { compileCSS, starterCSS } from "./custom-css";
+import { ForgeSelect, type ForgeSelectOption } from "./components/ForgeSelect";
 import "./designer.css";
 export type DesignSection = "Themes" | "Layout" | "CSS";
 type Props = {
@@ -41,24 +42,19 @@ function Select({
 }: {
   label: string;
   value: string | number;
-  options: (string | number)[];
+  options: Array<string | number | ForgeSelectOption>;
   onChange: (v: string) => void;
 }) {
   return (
-    <label className="form-label">
-      {label}
-      <select
-        aria-label={label}
+    <div className="form-label">
+      <span className="form-label-text">{label}</span>
+      <ForgeSelect
+        label={label}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {options.map((v) => (
-          <option key={v} value={v}>
-            {v}
-          </option>
-        ))}
-      </select>
-    </label>
+        options={options}
+        onChange={onChange}
+      />
+    </div>
   );
 }
 function Toggle({
@@ -349,12 +345,12 @@ export default function DesignPanel({
               label="Font family"
               value={s.font}
               options={[
-                "DM Sans",
-                "Manrope",
-                "Georgia",
-                "Arial",
-                "IBM Plex Mono",
-                "Noto Sans Devanagari",
+                { value: "DM Sans", label: "DM Sans", fontFamily: '"DM Sans", sans-serif' },
+                { value: "Manrope", label: "Manrope", fontFamily: '"Manrope", sans-serif' },
+                { value: "Georgia", label: "Georgia", fontFamily: 'Georgia, serif' },
+                { value: "Arial", label: "Arial", fontFamily: 'Arial, sans-serif' },
+                { value: "IBM Plex Mono", label: "IBM Plex Mono", fontFamily: '"IBM Plex Mono", monospace' },
+                { value: "Noto Sans Devanagari", label: "Noto Sans Devanagari", fontFamily: '"Noto Sans Devanagari", sans-serif' },
               ]}
               onChange={(font) => change({ font })}
             />

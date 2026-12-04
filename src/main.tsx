@@ -221,7 +221,8 @@ function App() {
   const [activeHeadingId, setActiveHeadingId] = useState<string | null>(null);
   const [collapsedHeadings, setCollapsedHeadings] = useState<string[]>([]);
   const scrollLockRef = useRef<ScrollSyncLock>({ source: null, timer: null });
-  const pendingPasteSyncRef = useRef(false);
+  const pendingPasteSyncRef = useRef<"full" | "partial" | null>(null);
+  const cancellingRenameRef = useRef(false);
   function enterFocus() {
     focusContext.current = { tab, view };
     setFocusMode(true);
@@ -468,16 +469,18 @@ function App() {
     const heading = extractPrimaryHeading(nextSource);
 
     if (pendingPasteSyncRef.current) {
-      pendingPasteSyncRef.current = false;
+      const pasteKind = pendingPasteSyncRef.current;
+      pendingPasteSyncRef.current = null;
       if (heading && heading !== prevName) {
         const shouldSync =
+          pasteKind === "full" ||
           !doc.isManuallyRenamed ||
           isGenericDocumentTitle(prevName) ||
           !doc.source.trim();
         if (shouldSync) {
-          update({ source: nextSource, name: heading });
-          if (doc.source.trim() && !isGenericDocumentTitle(prevName)) {
-            notify(`Title synced to "${heading}"`, {
+          update({ source: nextSource, name: heading, isManuallyRenamed: false });
+          if (doc.source.trim()) {
+            notify(`Title synced · "${heading}"`, {
               label: "Undo",
               onClick: () =>
                 update({ name: prevName, isManuallyRenamed: true }),
@@ -505,6 +508,11 @@ function App() {
     update({ source: nextSource });
   }
   function commitInlineRename() {
+    if (cancellingRenameRef.current) {
+      cancellingRenameRef.current = false;
+      setEditingTitle(false);
+      return;
+    }
     const trimmed = rename.trim();
     if (trimmed && trimmed !== doc.name) {
       update({ name: trimmed, isManuallyRenamed: true });
@@ -1192,7 +1200,9 @@ function App() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
-              <span>⌕</span>
+              <kbd className="search-kbd">
+                {formatShortcut("⌘K", "Ctrl+K", isApple)}
+              </kbd>
             </div>
             <div className="section-label">
               RECENT{" "}
@@ -1498,9 +1508,13 @@ function App() {
                       if (e.key === "Enter") {
                         e.preventDefault();
                         commitInlineRename();
+                        e.currentTarget.blur();
                       } else if (e.key === "Escape") {
                         e.preventDefault();
+                        cancellingRenameRef.current = true;
+                        setRename(doc.name);
                         setEditingTitle(false);
+                        e.currentTarget.blur();
                       }
                     }}
                     maxLength={120}
@@ -1945,11 +1959,20 @@ function App() {
                       markdown(),
                       EditorView.lineWrapping,
                       EditorView.domEventHandlers({
-                        paste: (event) => {
+                        paste: (event, view) => {
                           const pasted =
                             event.clipboardData?.getData("text/plain") ?? "";
-                          if (pasted.includes("#") || !doc.source.trim()) {
-                            pendingPasteSyncRef.current = true;
+                          const docLen = view.state.doc.length;
+                          const selectedLen = view.state.selection.ranges.reduce(
+                            (sum, r) => sum + (r.to - r.from),
+                            0,
+                          );
+                          const replacesMost =
+                            docLen === 0 || selectedLen >= docLen * 0.8;
+                          if (replacesMost && pasted.trim()) {
+                            pendingPasteSyncRef.current = "full";
+                          } else if (pasted.includes("#")) {
+                            pendingPasteSyncRef.current = "partial";
                           }
                         },
                       }),

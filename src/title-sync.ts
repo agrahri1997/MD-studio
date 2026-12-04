@@ -72,5 +72,9 @@ export function stripInlineMarkdown(text: string): string {
 
 export function isGenericDocumentTitle(name: string): boolean {
   const t = name.trim();
-  return !t || /^Untitled document(?:\s*\(\d+\))?$/i.test(t);
+  return (
+    !t ||
+    /^Untitled document(?:\s*\(\d+\))?$/i.test(t) ||
+    /^The thoughtful workspace$/i.test(t)
+  );
 }

@@ -15,6 +15,7 @@ import {
   Maximize2,
   FileText,
 } from "lucide-react";
+import { ForgeSelect } from "./components/ForgeSelect";
 import "./pdf-preview.css";
 GlobalWorkerOptions.workerSrc = workerURL;
 /** Render the actual PDF on every device without relying on a browser PDF plug-in. */
@@ -132,7 +133,12 @@ export default function PDFPreview({ url }: { url: string }) {
       className="pdf-reader"
       aria-label="Exact PDF preview"
       onKeyDown={(e) => {
-        if (e.target instanceof HTMLSelectElement) return;
+        if (
+          e.target instanceof HTMLSelectElement ||
+          (e.target instanceof HTMLElement &&
+            e.target.getAttribute("role") === "combobox")
+        )
+          return;
         if (e.key === "ArrowRight") {
           e.preventDefault();
           go(page + 1);
@@ -153,20 +159,21 @@ export default function PDFPreview({ url }: { url: string }) {
           >
             <ChevronLeft size={17} />
           </button>
-          <label>
+          <div className="pdf-page-field">
             <span>Page</span>
-            <select
-              aria-label="PDF page"
+            <ForgeSelect
+              compact
+              label="PDF page"
               value={page}
               disabled={!pdf}
-              onChange={(e) => go(+e.target.value)}
-            >
-              {Array.from({ length: pdf?.numPages || 1 }, (_, i) => (
-                <option key={i + 1}>{i + 1}</option>
-              ))}
-            </select>
+              options={Array.from(
+                { length: pdf?.numPages || 1 },
+                (_, i) => i + 1,
+              )}
+              onChange={(v) => go(+v)}
+            />
             <span>of {pdf?.numPages || "—"}</span>
-          </label>
+          </div>
           <button
             title="Next PDF page"
             aria-label="Next PDF page"
