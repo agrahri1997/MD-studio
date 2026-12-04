@@ -42,6 +42,23 @@ export async function createSourceBundle(
   signal?.throwIfAborted();
   return blob;
 }
+function resolvePdfApiBase(): string {
+  const explicit = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "");
+  if (explicit) return explicit;
+  if (
+    typeof window !== "undefined" &&
+    !["localhost", "127.0.0.1"].includes(window.location.hostname)
+  ) {
+    return "https://md-studio-pdf-service.onrender.com";
+  }
+  return "";
+}
+
+export function wakePdfService(): void {
+  const apiBase = resolvePdfApiBase();
+  fetch(`${apiBase}/api/health`, { method: "GET" }).catch(() => {});
+}
+
 export async function createPDF({
   html,
   css,
@@ -85,24 +102,39 @@ export async function createPDF({
   );
   signal.throwIfAborted();
   onProgress("Typesetting your PDF…");
-  const apiBase =
-    (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") ||
-    "";
-  const response = await fetch(`${apiBase}/api/pdf`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    signal,
-    body: JSON.stringify({
-      html: node.innerHTML,
-      css,
-      paper: settings.paper,
-      orientation: settings.orientation,
-      margin: settings.margin,
-      numbers: settings.numbers,
-      header: settings.header,
-      footer: settings.footer,
-    }),
-  });
+  const apiBase = resolvePdfApiBase();
+  const coldStartNotice = window.setTimeout(() => {
+    if (!signal.aborted) {
+      onProgress("Waking PDF engine… first run can take ~25s");
+    }
+  }, 5000);
+  const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(35000)]);
+  let response: Response;
+  try {
+    response = await fetch(`${apiBase}/api/pdf`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: requestSignal,
+      body: JSON.stringify({
+        html: node.innerHTML,
+        css,
+        paper: settings.paper,
+        orientation: settings.orientation,
+        margin: settings.margin,
+        numbers: settings.numbers,
+        header: settings.header,
+        footer: settings.footer,
+      }),
+    });
+  } catch (err) {
+    if (signal.aborted) throw err;
+    if (err instanceof Error && err.name === "TimeoutError") {
+      throw Error("PDF service timed out (35s). Try Browser Print fallback.");
+    }
+    throw Error("Could not reach the PDF service. Use Browser Print fallback.");
+  } finally {
+    window.clearTimeout(coldStartNotice);
+  }
   if (!response.ok) {
     const e = await response.json().catch(() => ({
       error: "The PDF service could not complete this request. Please retry.",

@@ -5,7 +5,7 @@ const b=await chromium.launch({args:['--no-sandbox']});const p=await b.newPage()
 await p.goto('http://localhost:3000');
 const source='\uFEFF# First page\r\n\r\n'+('Some text that should remain before the explicit break. '.repeat(12))+'\r\n\r\n<div class="page-break"></div>\r\n\r\n# New page sentinel\r\n\r\nThis must be on a new page.\r\n\r\n![dot](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5XkAAAAASUVORK5CYII=)\r\n\r\n<details><summary>More information</summary><p>Collapsed detail preserved.</p></details>\r\n';
 await p.locator('input[type=file]').first().setInputFiles({name:'breaks.md',mimeType:'text/markdown',buffer:Buffer.from(source)});
-await p.getByRole('heading',{name:'breaks',exact:true}).waitFor();await p.locator('.paper h1').first().waitFor();assert.equal(await p.locator('.paper h1').first().innerText(),'First page');
+await p.locator('.studio-doc-title').filter({hasText:'First page'}).waitFor();await p.locator('.paper h1').first().waitFor();assert.equal(await p.locator('.paper h1').first().innerText(),'First page');
 await p.getByRole('button',{name:/^Design/}).click();await p.getByRole('tab',{name:'Layout',exact:true}).click();await p.getByRole('button',{name:'Two columns',exact:true}).click();
 await p.getByRole('button',{name:'Export document',exact:true}).click();let wait=p.waitForEvent('download');await p.getByRole('button',{name:/PDF document Beautifully/}).click();await (await wait).saveAs('tests/pagebreak.pdf');
 await p.getByRole('button',{name:'Export document',exact:true}).click();wait=p.waitForEvent('download');await p.getByRole('button',{name:/Markdown source/}).click();assert.equal(await fs.readFile(await(await wait).path(),'utf8'),source);

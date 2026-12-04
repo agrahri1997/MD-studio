@@ -39,7 +39,7 @@ export const WorkspaceHome: React.FC<WorkspaceHomeProps> = ({
         <header className="hub-hero">
           <div className="hub-badge">
             <span className="hub-badge-dot" />
-            <span>FORGEFLOW AI WORKSPACE</span>
+            <span>FORGEGROW AI WORKSPACE</span>
           </div>
           <h1 className="hub-title">Tools & Publishing Hub</h1>
           <p className="hub-subtitle">
@@ -149,7 +149,7 @@ export const WorkspaceHome: React.FC<WorkspaceHomeProps> = ({
               </div>
 
               <div className="hub-tool-footer">
-                <span className="hub-disabled-label">Part of ForgeFlow AI Suite</span>
+                <span className="hub-disabled-label">Part of ForgeGrow AI Suite</span>
               </div>
             </div>
 
@@ -178,7 +178,7 @@ export const WorkspaceHome: React.FC<WorkspaceHomeProps> = ({
               </div>
 
               <div className="hub-tool-footer">
-                <span className="hub-disabled-label">Part of ForgeFlow AI Suite</span>
+                <span className="hub-disabled-label">Part of ForgeGrow AI Suite</span>
               </div>
             </div>
 
@@ -207,7 +207,7 @@ export const WorkspaceHome: React.FC<WorkspaceHomeProps> = ({
               </div>
 
               <div className="hub-tool-footer">
-                <span className="hub-disabled-label">Part of ForgeFlow AI Suite</span>
+                <span className="hub-disabled-label">Part of ForgeGrow AI Suite</span>
               </div>
             </div>
           </div>
@@ -287,12 +287,12 @@ export const WorkspaceHome: React.FC<WorkspaceHomeProps> = ({
           </div>
           <div className="hub-footer-right">
             <a
-              href="https://forgeflowai.in"
+              href="https://forgegrowai.com"
               target="_blank"
               rel="noopener noreferrer"
               className="hub-company-link"
             >
-              <span>Visit forgeflowai.in</span>
+              <span>Visit forgegrowai.com</span>
               <ExternalLink size={13} />
             </a>
           </div>

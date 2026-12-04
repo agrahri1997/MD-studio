@@ -6,6 +6,7 @@ export type Doc = {
   source: string;
   settings: Settings;
   updated: number;
+  isManuallyRenamed?: boolean;
 };
 export type Snapshot = {
   id: string;
@@ -369,6 +370,7 @@ export function useWorkspace(seed: () => Doc[]) {
         x.id === id
           ? {
               ...x,
+              name: !x.isManuallyRenamed && s.name ? s.name : x.name,
               source: s.source,
               settings: restoreSettings(s.settings),
               updated: Date.now(),

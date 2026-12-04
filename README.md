@@ -1,6 +1,6 @@
-# MD Studio
+# MD Studio · ForgeGrow AI
 
-A local-first Markdown editor and document-design workspace built with React, TypeScript, CodeMirror 6, Vite, Marked, DOMPurify, and a small Express/Chromium PDF service.
+A local-first Markdown editor and document-design workspace by [ForgeGrow AI](https://forgegrowai.com) built with React, TypeScript, CodeMirror 6, Vite, Marked, DOMPurify, and a small Express/Chromium PDF service.
 
 Version 1.2 adds conflict-safe IndexedDB persistence, version history and recovery, direct project-ZIP import, a command palette, focus mode, and cancellable exports. The 18 themes, responsive layouts, two-column PDFs, and custom-CSS workflow remain intact.
 

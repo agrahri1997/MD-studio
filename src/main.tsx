@@ -55,6 +55,7 @@ import {
   Pencil,
   X,
   FileDown,
+  FileCode,
   Package,
   Printer,
   BookOpen,
@@ -77,6 +78,7 @@ import {
   Command,
   ScanLine,
   Home,
+  Link2,
 } from "lucide-react";
 
 import {
@@ -116,7 +118,24 @@ import {
   createSourceBundle,
   downloadBlob,
   safeFilename,
+  wakePdfService,
 } from "./export-service";
+import {
+  FocusBar,
+  formatShortcut,
+  type FocusPaneMode,
+} from "./components/FocusBar";
+import {
+  extractPrimaryHeading,
+  isGenericDocumentTitle,
+} from "./title-sync";
+import {
+  findActiveHeadingId,
+  suppressScrollSync,
+  syncEditorToPreview,
+  syncPreviewToEditor,
+  type ScrollSyncLock,
+} from "./scroll-sync";
 const makeDoc = (name = "Untitled document", source = ""): Doc => ({
   id: crypto.randomUUID(),
   name,
@@ -183,9 +202,26 @@ function App() {
   const [docMenuPosition, setDocMenuPosition] = useState({ top: 0, left: 0 });
   const [modal, setModal] = useState("");
   const [toast, setToast] = useState("");
+  const [toastAction, setToastAction] = useState<{
+    label: string;
+    onClick: () => void;
+  } | null>(null);
   const saved = workspace.status === "saved";
   const [focusMode, setFocusMode] = useState(false);
   const focusContext = useRef({ tab: "editor", view: "split" });
+  const isApple = useMemo(
+    () =>
+      typeof navigator !== "undefined" &&
+      /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent),
+    [],
+  );
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [titleMenuOpen, setTitleMenuOpen] = useState(false);
+  const [scrollSync, setScrollSync] = useState(true);
+  const [activeHeadingId, setActiveHeadingId] = useState<string | null>(null);
+  const [collapsedHeadings, setCollapsedHeadings] = useState<string[]>([]);
+  const scrollLockRef = useRef<ScrollSyncLock>({ source: null, timer: null });
+  const pendingPasteSyncRef = useRef(false);
   function enterFocus() {
     focusContext.current = { tab, view };
     setFocusMode(true);
@@ -307,15 +343,67 @@ function App() {
       ]),
     ];
   }, [doc.source, html, outline, broken, customStyles, settings.cssEnabled]);
-  function notify(s: string) {
+  function notify(
+    s: string,
+    action?: { label: string; onClick: () => void } | null,
+  ) {
     setToast(s);
+    setToastAction(action ?? null);
   }
   useEffect(() => {
+    wakePdfService();
+  }, []);
+  useEffect(() => {
+    document.title = `${doc.name} — MD Studio · ForgeGrow AI`;
+  }, [doc.name]);
+  useEffect(() => {
     if (toast) {
-      const t = setTimeout(() => setToast(""), 4000);
+      const t = setTimeout(() => {
+        setToast("");
+        setToastAction(null);
+      }, 4500);
       return () => clearTimeout(t);
     }
   }, [toast]);
+  useEffect(() => {
+    const editorScroller = editor.current?.view?.scrollDOM ?? null;
+    const previewScroller = preview.current;
+    if (!editorScroller && !previewScroller) return;
+
+    const onEditorScroll = () => {
+      if (scrollSync && view === "split" && tab === "editor") {
+        syncEditorToPreview(
+          editorScroller,
+          previewScroller,
+          scrollLockRef.current,
+        );
+      }
+    };
+    const onPreviewScroll = () => {
+      const active = findActiveHeadingId(
+        previewScroller,
+        outline.map((h) => h.id),
+      );
+      if (active) setActiveHeadingId(active);
+      if (scrollSync && view === "split" && tab === "editor") {
+        syncPreviewToEditor(
+          previewScroller,
+          editorScroller,
+          scrollLockRef.current,
+        );
+      }
+    };
+    editorScroller?.addEventListener("scroll", onEditorScroll, {
+      passive: true,
+    });
+    previewScroller?.addEventListener("scroll", onPreviewScroll, {
+      passive: true,
+    });
+    return () => {
+      editorScroller?.removeEventListener("scroll", onEditorScroll);
+      previewScroller?.removeEventListener("scroll", onPreviewScroll);
+    };
+  }, [doc.id, scrollSync, view, tab, outline]);
   useEffect(() => {
     writePreference("md-studio-active", doc.id);
     setBroken([]);
@@ -373,6 +461,55 @@ function App() {
         d.id === doc.id ? { ...d, ...p, updated: Date.now() } : d,
       ),
     );
+  }
+  function handleSourceChange(nextSource: string) {
+    if (nextSource === doc.source) return;
+    const prevName = doc.name;
+    const heading = extractPrimaryHeading(nextSource);
+
+    if (pendingPasteSyncRef.current) {
+      pendingPasteSyncRef.current = false;
+      if (heading && heading !== prevName) {
+        const shouldSync =
+          !doc.isManuallyRenamed ||
+          isGenericDocumentTitle(prevName) ||
+          !doc.source.trim();
+        if (shouldSync) {
+          update({ source: nextSource, name: heading });
+          if (doc.source.trim() && !isGenericDocumentTitle(prevName)) {
+            notify(`Title synced to "${heading}"`, {
+              label: "Undo",
+              onClick: () =>
+                update({ name: prevName, isManuallyRenamed: true }),
+            });
+          } else {
+            notify("Title synced from H1.");
+          }
+          return;
+        }
+      }
+      update({ source: nextSource });
+      return;
+    }
+
+    if (!doc.isManuallyRenamed && heading && heading !== prevName) {
+      const prevHeading = extractPrimaryHeading(doc.source);
+      if (
+        isGenericDocumentTitle(prevName) ||
+        (prevHeading !== null && prevName === prevHeading)
+      ) {
+        update({ source: nextSource, name: heading });
+        return;
+      }
+    }
+    update({ source: nextSource });
+  }
+  function commitInlineRename() {
+    const trimmed = rename.trim();
+    if (trimmed && trimmed !== doc.name) {
+      update({ name: trimmed, isManuallyRenamed: true });
+    }
+    setEditingTitle(false);
   }
   function configure(p: Partial<Settings>) {
     update({ settings: { ...settings, ...p } });
@@ -436,10 +573,10 @@ function App() {
       const used = new Set<string>();
       let paired = 0;
       for (const f of markdownFiles) {
-        const d = makeDoc(
-          f.name.replace(/\.(md|markdown|txt)$/i, ""),
-          await text(f, 8 * 1024 * 1024),
-        );
+        const importedSource = await text(f, 8 * 1024 * 1024);
+        const baseName = f.name.replace(/\.(md|markdown|txt)$/i, "");
+        const extractedTitle = extractPrimaryHeading(importedSource);
+        const d = makeDoc(extractedTitle || baseName, importedSource);
         const manifest = manifests.find((m) => key(m.name) === key(f.name));
         if (manifest) {
           const data = JSON.parse(await text(manifest, 300000));
@@ -494,6 +631,33 @@ function App() {
     );
     setMenu(false);
     notify("Original Markdown downloaded.");
+  }
+  function buildStandaloneHtml() {
+    const escapedTitle = doc.name.replace(
+      /[&<>"']/g,
+      (c) =>
+        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+          c
+        ] || c,
+    );
+    return `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>${escapedTitle}</title>\n<style>${documentStyles}</style>\n</head>\n<body>\n<main class="paper" style="max-width:780px;margin:32px auto;padding:40px">${presentation}</main>\n</body>\n</html>`;
+  }
+  async function copyText(content: string, message: string) {
+    setMenu(false);
+    try {
+      await navigator.clipboard.writeText(content);
+      notify(message);
+    } catch {
+      notify("Clipboard access unavailable in this browser.");
+    }
+  }
+  function exportHTMLFile() {
+    download(
+      new Blob([buildStandaloneHtml()], { type: "text/html;charset=utf-8" }),
+      filename + ".html",
+    );
+    setMenu(false);
+    notify("Standalone HTML downloaded.");
   }
   function exportCSS() {
     download(
@@ -557,14 +721,19 @@ function App() {
         notify("Your PDF is ready.");
       }
     } catch (e) {
+      const cancelledExport = controller.signal.aborted;
+      const msg = cancelledExport
+        ? "Export cancelled. Your document is unchanged."
+        : e instanceof Error && e.name === "TimeoutError"
+          ? "Export timed out. Try Browser Print fallback."
+          : e instanceof Error
+            ? e.message
+            : "Export failed. Please try again.";
       notify(
-        controller.signal.aborted
-          ? "Export cancelled. Your document is unchanged."
-          : e instanceof Error && e.name === "TimeoutError"
-            ? "Export timed out. Try a smaller document or retry."
-            : e instanceof Error
-              ? e.message
-              : "Export failed. Please try again.",
+        msg,
+        cancelledExport
+          ? null
+          : { label: "Browser Print", onClick: () => window.print() },
       );
     } finally {
       setBusy(false);
@@ -637,7 +806,19 @@ function App() {
         setModal("");
         setMenu(false);
         setDocMenu("");
+        setTitleMenuOpen(false);
+        setEditingTitle(false);
         if (focusMode) exitFocus();
+        return;
+      }
+      if (mod && e.shiftKey && e.key.toLowerCase() === "p" && focusMode) {
+        e.preventDefault();
+        const order: FocusPaneMode[] = ["editor", "split", "preview"];
+        const current = (order.includes(view as FocusPaneMode)
+          ? view
+          : "editor") as FocusPaneMode;
+        const next = order[(order.indexOf(current) + 1) % order.length]!;
+        setView(next);
         return;
       }
       if (mod && e.key.toLowerCase() === "k") {
@@ -703,6 +884,8 @@ function App() {
     window.addEventListener("pointerup", end);
   }
   function jump(text: string, anchor: string) {
+    suppressScrollSync(scrollLockRef.current, 650);
+    setActiveHeadingId(anchor);
     document
       .querySelector(".paper #" + CSS.escape(anchor))
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -737,7 +920,7 @@ function App() {
       id: "new",
       label: "New document",
       detail: "A fresh page for your next idea",
-      shortcut: "⌘ ⌥ N",
+      shortcut: formatShortcut("⌘ ⌥ N", "Ctrl+Alt+N", isApple),
       run: newDocument,
     },
     {
@@ -745,6 +928,24 @@ function App() {
       label: "Import Markdown, CSS or project ZIP",
       detail: "Bring your files and design along",
       run: act(() => upload.current?.click()),
+    },
+    {
+      id: "copy-md",
+      label: "Copy Markdown",
+      detail: "Copy raw Markdown source to clipboard",
+      run: act(() => void copyText(doc.source, "Markdown copied to clipboard.")),
+    },
+    {
+      id: "copy-html",
+      label: "Copy HTML",
+      detail: "Copy rendered document HTML to clipboard",
+      run: act(() => void copyText(buildStandaloneHtml(), "HTML copied to clipboard.")),
+    },
+    {
+      id: "export-html",
+      label: "Export HTML",
+      detail: "Standalone styled .html document",
+      run: act(exportHTMLFile),
     },
     {
       id: "history",
@@ -925,11 +1126,20 @@ function App() {
             title={hubView === "hub" ? "Return to editor" : "Open Workspace Tools Hub"}
             aria-label="MD Studio home and tools hub"
           >
-            <img
-              src="/md-icon.png"
-              alt="MD Studio"
-              className="brand-logo-img"
-            />
+            <svg
+              className="brand-logo-svg"
+              viewBox="0 0 32 32"
+              width="30"
+              height="30"
+              aria-hidden="true"
+            >
+              <rect width="32" height="32" rx="8" fill="#14281D" />
+              <path
+                d="M7.5 22.5V9.5h3.1l5.4 7.4 5.4-7.4h3.1v13h-3.1v-7.9l-4.2 5.7h-2.4l-4.2-5.7v7.9H7.5z"
+                fill="#FAF7F1"
+              />
+              <circle cx="24.5" cy="7.5" r="2.5" fill="#F04E23" />
+            </svg>
             <span>
               md<span className="brand-light">studio</span>
               <span className="brand-dot">.</span>
@@ -952,7 +1162,8 @@ function App() {
           </button>
         </div>
         <button className="new-doc" onClick={newDocument}>
-          <Plus size={17} /> New document <span>⌘ ⌥ N</span>
+          <Plus size={17} /> New document{" "}
+          <kbd>{formatShortcut("⌘ ⌥ N", "Ctrl+Alt+N", isApple)}</kbd>
         </button>
         <button className="import-side" onClick={() => upload.current?.click()}>
           <Upload size={16} /> Import .md + .css
@@ -1102,16 +1313,68 @@ function App() {
         ) : (
           <div className="outline-list">
             {outline.length ? (
-              outline.map((h) => (
-                <button
-                  key={h.id}
-                  style={{ paddingLeft: 12 + (h.level - 1) * 12 }}
-                  onClick={() => jump(h.text, h.id)}
-                >
-                  <span>H{h.level}</span>
-                  {h.text}
-                </button>
-              ))
+              (() => {
+                const visible: Array<{
+                  h: (typeof outline)[number];
+                  hasChildren: boolean;
+                  collapsed: boolean;
+                }> = [];
+                let skipUntilLevel = 99;
+                for (let idx = 0; idx < outline.length; idx++) {
+                  const h = outline[idx]!;
+                  if (h.level > skipUntilLevel) continue;
+                  skipUntilLevel = 99;
+                  const next = outline[idx + 1];
+                  const hasChildren = Boolean(next && next.level > h.level);
+                  const collapsed = collapsedHeadings.includes(h.id);
+                  if (hasChildren && collapsed) {
+                    skipUntilLevel = h.level;
+                  }
+                  visible.push({ h, hasChildren, collapsed });
+                }
+                return visible.map(({ h, hasChildren, collapsed }) => (
+                  <div
+                    key={h.id}
+                    className={
+                      "outline-row " +
+                      (activeHeadingId === h.id ? "active-heading" : "")
+                    }
+                    style={{ paddingLeft: 8 + (h.level - 1) * 10 }}
+                  >
+                    {hasChildren ? (
+                      <button
+                        type="button"
+                        className="outline-caret"
+                        aria-label={
+                          collapsed ? `Expand ${h.text}` : `Collapse ${h.text}`
+                        }
+                        onClick={() =>
+                          setCollapsedHeadings((prev) =>
+                            prev.includes(h.id)
+                              ? prev.filter((x) => x !== h.id)
+                              : [...prev, h.id],
+                          )
+                        }
+                      >
+                        <ChevronRight
+                          size={12}
+                          className={collapsed ? "" : "rotated"}
+                        />
+                      </button>
+                    ) : (
+                      <span className="outline-spacer" />
+                    )}
+                    <button
+                      type="button"
+                      className="outline-jump"
+                      onClick={() => jump(h.text, h.id)}
+                    >
+                      <span>H{h.level}</span>
+                      <span className="outline-text">{h.text}</span>
+                    </button>
+                  </div>
+                ));
+              })()
             ) : (
               <p>Add a heading to start your outline.</p>
             )}
@@ -1141,12 +1404,12 @@ function App() {
           <div className="made-with">
             A little less friction. A little more flow. ·{" "}
             <a
-              href="https://forgeflowai.in"
+              href="https://forgegrowai.com"
               target="_blank"
               rel="noopener noreferrer"
               style={{ color: "inherit", textDecoration: "none" }}
             >
-              ForgeFlow AI
+              ForgeGrow AI
             </a>
           </div>
         </div>
@@ -1172,15 +1435,20 @@ function App() {
           </div>
         )}
         {focusMode && (
-          <div className="focus-toolbar">
-            <span>
-              <Leaf size={16} /> {doc.name} <small>Focus mode</small>
-            </span>
-            <button onClick={exitFocus}>
-              <X size={16} />
-              Exit focus <kbd>esc</kbd>
-            </button>
-          </div>
+          <FocusBar
+            docName={doc.name}
+            mode={
+              (view === "split" || view === "preview"
+                ? view
+                : "editor") as FocusPaneMode
+            }
+            onModeChange={(mode: FocusPaneMode) => {
+              setTab("editor");
+              setView(mode);
+            }}
+            onExit={exitFocus}
+            isApple={isApple}
+          />
         )}
         {busy && (
           <div className="export-progress" role="status">
@@ -1197,53 +1465,325 @@ function App() {
             </button>
           </div>
         )}
-        <header className="topbar">
-          <div className="breadcrumb">
+        <header className="studio-header">
+          <div className="studio-header-left">
             {iconButton(PanelLeft, "Toggle sidebar", () => setSide(!side))}
             <button
               className={`breadcrumb-root-btn ${hubView === "hub" ? "active" : ""}`}
-              onClick={() => setHubView((prev) => (prev === "hub" ? "editor" : "hub"))}
-              title={hubView === "hub" ? "Return to editor" : "Open Workspace Tools Hub"}
+              onClick={() =>
+                setHubView((prev) => (prev === "hub" ? "editor" : "hub"))
+              }
+              title={
+                hubView === "hub"
+                  ? "Return to editor"
+                  : "Open Workspace Tools Hub"
+              }
             >
               Workspace
             </button>
-            <ChevronRight size={13} />
-            <span className="breadcrumb-title">
-              {hubView === "hub" ? "Tools Hub" : doc.name}
-            </span>
+            <ChevronRight size={13} className="breadcrumb-sep" />
+            {hubView === "hub" ? (
+              <span className="breadcrumb-title">Tools Hub</span>
+            ) : (
+              <div className="doc-title-group">
+                {editingTitle ? (
+                  <input
+                    className="title-inline-input"
+                    aria-label="Document name"
+                    autoFocus
+                    value={rename}
+                    onChange={(e) => setRename(e.target.value)}
+                    onBlur={commitInlineRename}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        commitInlineRename();
+                      } else if (e.key === "Escape") {
+                        e.preventDefault();
+                        setEditingTitle(false);
+                      }
+                    }}
+                    maxLength={120}
+                  />
+                ) : (
+                  <h1
+                    className="studio-doc-title"
+                    onClick={() => {
+                      setRename(doc.name);
+                      setEditingTitle(true);
+                      setTitleMenuOpen(false);
+                    }}
+                    title="Click to rename"
+                  >
+                    {doc.name}
+                  </h1>
+                )}
+                <div className="title-menu-wrap">
+                  <button
+                    className="title-more"
+                    aria-label="Document actions"
+                    aria-expanded={titleMenuOpen}
+                    onClick={() => setTitleMenuOpen((o) => !o)}
+                  >
+                    <ChevronDown size={15} />
+                  </button>
+                  {titleMenuOpen && (
+                    <>
+                      <div
+                        className="dismiss"
+                        onClick={() => setTitleMenuOpen(false)}
+                      />
+                      <div className="dropdown title-actions-menu">
+                        <button
+                          onClick={() => {
+                            setTitleMenuOpen(false);
+                            setRename(doc.name);
+                            setEditingTitle(true);
+                          }}
+                        >
+                          <Pencil size={14} /> Rename
+                        </button>
+                        <button
+                          onClick={() => {
+                            const copy = {
+                              ...doc,
+                              id: crypto.randomUUID(),
+                              name: doc.name + " (copy)",
+                              updated: Date.now(),
+                            };
+                            setDocs((ds) => [copy, ...ds]);
+                            setId(copy.id);
+                            setTitleMenuOpen(false);
+                            notify("Document duplicated.");
+                          }}
+                        >
+                          <Copy size={14} /> Duplicate
+                        </button>
+                        <button
+                          onClick={() => {
+                            setTitleMenuOpen(false);
+                            setModal("history");
+                          }}
+                        >
+                          <History size={14} /> Version history
+                        </button>
+                        <div className="dropdown-divider" />
+                        <button
+                          className="danger"
+                          onClick={() => {
+                            setTitleMenuOpen(false);
+                            setModal("delete");
+                          }}
+                        >
+                          <Trash2 size={14} /> Delete
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
-          <div className="topbar-right">
+          <div className="studio-header-right">
+            {hubView === "editor" && (
+              <>
+                <div className="view-switch">
+                  <button
+                    title="Editor only"
+                    aria-label="Editor"
+                    className={
+                      tab === "editor" && view === "editor" ? "active" : ""
+                    }
+                    onClick={() => {
+                      setTab("editor");
+                      setView("editor");
+                    }}
+                  >
+                    <Code2 size={14} />
+                    <span>Editor</span>
+                  </button>
+                  <button
+                    title="Split view"
+                    aria-label="Split"
+                    className={
+                      tab === "editor" && view === "split" ? "active" : ""
+                    }
+                    onClick={() => {
+                      setTab("editor");
+                      setView("split");
+                    }}
+                  >
+                    <Columns2 size={14} />
+                    <span>Split</span>
+                  </button>
+                  <button
+                    title="Preview only"
+                    aria-label="Preview"
+                    className={
+                      tab === "editor" && view === "preview" ? "active" : ""
+                    }
+                    onClick={() => {
+                      setTab("editor");
+                      setView("preview");
+                    }}
+                  >
+                    <Eye size={14} />
+                    <span>Preview</span>
+                  </button>
+                </div>
+                <button
+                  className={
+                    "design-nav-btn " + (tab === "design" ? "active" : "")
+                  }
+                  onClick={() =>
+                    setTab(tab === "design" ? "editor" : "design")
+                  }
+                >
+                  <Palette size={15} />
+                  <span>Design</span>
+                  <span className="new-badge">{themes.length}</span>
+                </button>
+                <button
+                  className="icon-btn focus-action"
+                  aria-label="Enter focus mode"
+                  title="Focus mode"
+                  onClick={enterFocus}
+                >
+                  <ScanLine size={16} />
+                </button>
+                <button
+                  className="btn preview-button"
+                  onClick={() => exportFile("preview")}
+                  disabled={busy}
+                >
+                  <Eye size={15} /> <span>PDF proof</span>
+                </button>
+                <div className="export-wrap">
+                  <button
+                    className="btn primary"
+                    disabled={busy}
+                    aria-label={busy ? "Preparing export" : "Export document"}
+                    title="Export document"
+                    aria-expanded={menu}
+                    onClick={() => setMenu(!menu)}
+                  >
+                    {busy ? (
+                      <Loader2 size={15} className="spin" />
+                    ) : (
+                      <Download size={15} />
+                    )}
+                    <span>{busy ? "Preparing…" : "Export"}</span>
+                    <ChevronDown size={13} />
+                  </button>
+                  {menu && (
+                    <>
+                      <div
+                        className="dismiss"
+                        onClick={() => setMenu(false)}
+                      />
+                      <div className="dropdown export-menu">
+                        <div className="menu-heading">MAKE IT SHAREABLE</div>
+                        <button onClick={() => exportFile("pdf")}>
+                          <FileDown size={18} />
+                          <span>
+                            <b>PDF document</b>
+                            <small>Beautifully designed. Print-ready.</small>
+                          </span>
+                          <span className="file-tag">PDF</span>
+                        </button>
+                        <button onClick={exportMD}>
+                          <Code2 size={18} />
+                          <span>
+                            <b>Markdown source</b>
+                            <small>Your original, unaltered words.</small>
+                          </span>
+                          <span className="file-tag">MD</span>
+                        </button>
+                        <button onClick={exportHTMLFile}>
+                          <FileCode size={18} />
+                          <span>
+                            <b>Standalone HTML</b>
+                            <small>Self-contained styled web document.</small>
+                          </span>
+                          <span className="file-tag">HTML</span>
+                        </button>
+                        <button onClick={() => exportFile("zip")}>
+                          <Package size={18} />
+                          <span>
+                            <b>Markdown + PDF</b>
+                            <small>Plus CSS & reusable design settings.</small>
+                          </span>
+                          <span className="file-tag">ZIP</span>
+                        </button>
+                        <button onClick={() => exportFile("source")}>
+                          <Code2 size={18} />
+                          <span>
+                            <b>Markdown + CSS</b>
+                            <small>Editable source + design settings.</small>
+                          </span>
+                          <span className="file-tag">ZIP</span>
+                        </button>
+                        <button onClick={() => exportFile("preview")}>
+                          <Eye size={18} />
+                          <span>
+                            <b>PDF quality preview</b>
+                            <small>Check exact pages before downloading.</small>
+                          </span>
+                        </button>
+                        <div className="dropdown-divider" />
+                        <button
+                          onClick={() =>
+                            void copyText(
+                              doc.source,
+                              "Markdown copied to clipboard.",
+                            )
+                          }
+                        >
+                          <Copy size={16} />
+                          Copy Markdown
+                        </button>
+                        <button
+                          onClick={() =>
+                            void copyText(
+                              buildStandaloneHtml(),
+                              "Styled HTML copied to clipboard.",
+                            )
+                          }
+                        >
+                          <FileCode size={16} />
+                          Copy HTML
+                        </button>
+                        <button
+                          onClick={() => {
+                            setMenu(false);
+                            window.print();
+                          }}
+                        >
+                          <Printer size={16} />
+                          Print from browser
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </>
+            )}
             <button
-              className="quick-command"
+              className="icon-btn quick-command-btn"
               aria-label="Open command palette"
-              title="Commands (Ctrl/⌘ K)"
+              title={`Quick actions (${formatShortcut("⌘K", "Ctrl+K", isApple)})`}
               onClick={() => setModal("commands")}
             >
               <Search size={16} />
-              <span>Quick actions</span>
-              <kbd>⌘ K</kbd>
             </button>
-            {hubView === "editor" && (
-              <button
-                className="icon-btn focus-action"
-                aria-label="Enter focus mode"
-                title="Focus mode"
-                onClick={() => {
-                  enterFocus();
-                }}
-              >
-                <ScanLine size={17} />
-              </button>
-            )}
-            <span className="local-badge">
-              <span /> Local workspace
-            </span>
             <button
-              className="avatar"
-              title="Workspace information"
+              className="local-first-pill"
+              title="Local-first privacy information"
+              aria-label="Local-first privacy information"
               onClick={() => setModal("privacy")}
             >
-              Y
+              <ShieldCheck size={14} />
+              <span>Local-first</span>
             </button>
           </div>
         </header>
@@ -1267,214 +1807,36 @@ function App() {
           />
         ) : (
           <>
-            <div className="document-header">
-          <div>
-            <div className="title-row">
-              <h1
-                onClick={() => {
-                  setRename(doc.name);
-                  setModal("rename");
-                }}
-                title="Click to rename"
-              >
-                {doc.name}
-              </h1>
+            <div className="mobile-nav-strip">
               <button
-                className="title-more"
-                aria-label="Rename document"
+                className={
+                  tab === "editor" && view !== "preview" ? "active" : ""
+                }
                 onClick={() => {
-                  setRename(doc.name);
-                  setModal("rename");
+                  setTab("editor");
+                  setView("editor");
                 }}
               >
-                <ChevronDown size={17} />
+                <Code2 size={15} /> Editor
               </button>
-              <span className="md-badge">.md</span>
-            </div>
-            <div className="subtitle">
-              <span className="save-state">
-                <CheckCheck size={14} />
-                {saved
-                  ? "All changes saved"
-                  : workspace.status === "temporary"
-                    ? "Temporary session"
-                    : workspace.status === "error"
-                      ? "Not saved"
-                      : "Saving…"}
-              </span>
-              <span className="dot">·</span>
-              <span>{words.toLocaleString()} words</span>
-              <span className="dot">·</span>
-              <span>{reading} min read</span>
-            </div>
-          </div>
-          <div className="header-actions">
-            <button
-              className="icon-btn history-action"
-              title="Version history"
-              aria-label="Version history"
-              onClick={() => setModal("history")}
-            >
-              <History size={17} />
-            </button>
-            <button
-              className="btn preview-button"
-              onClick={() => exportFile("preview")}
-              disabled={busy}
-            >
-              <Eye size={16} /> PDF proof
-            </button>
-            <div className="export-wrap">
               <button
-                className="btn primary"
-                disabled={busy}
-                aria-label={busy ? "Preparing export" : "Export document"}
-                title="Export document"
-                aria-expanded={menu}
-                onClick={() => setMenu(!menu)}
+                className={tab === "design" ? "active" : ""}
+                onClick={() => setTab("design")}
               >
-                {busy ? (
-                  <Loader2 size={16} className="spin" />
-                ) : (
-                  <Download size={16} />
-                )}
-                <span>{busy ? "Preparing…" : "Export document"}</span>
-                <ChevronDown size={14} />
+                <Palette size={15} /> Design
               </button>
-              {menu && (
-                <>
-                  <div className="dismiss" onClick={() => setMenu(false)} />
-                  <div className="dropdown export-menu">
-                    <div className="menu-heading">MAKE IT SHAREABLE</div>
-                    <button onClick={() => exportFile("pdf")}>
-                      <FileDown size={18} />
-                      <span>
-                        <b>PDF document</b>
-                        <small>Beautifully designed. Print-ready.</small>
-                      </span>
-                      <span className="file-tag">PDF</span>
-                    </button>
-                    <button onClick={exportMD}>
-                      <Code2 size={18} />
-                      <span>
-                        <b>Markdown source</b>
-                        <small>Your original, unaltered words.</small>
-                      </span>
-                      <span className="file-tag">MD</span>
-                    </button>
-                    <button onClick={() => exportFile("zip")}>
-                      <Package size={18} />
-                      <span>
-                        <b>Markdown + PDF</b>
-                        <small>Plus CSS & reusable design settings.</small>
-                      </span>
-                      <span className="file-tag">ZIP</span>
-                    </button>
-                    <button onClick={() => exportFile("source")}>
-                      <Code2 size={18} />
-                      <span>
-                        <b>Markdown + CSS</b>
-                        <small>Editable source + design settings.</small>
-                      </span>
-                      <span className="file-tag">ZIP</span>
-                    </button>
-                    <button onClick={() => exportFile("preview")}>
-                      <Eye size={18} />
-                      <span>
-                        <b>PDF quality preview</b>
-                        <small>Check exact pages before downloading.</small>
-                      </span>
-                    </button>
-                    <div className="dropdown-divider" />
-                    <button
-                      onClick={() => {
-                        setMenu(false);
-                        window.print();
-                      }}
-                    >
-                      <Printer size={17} />
-                      Print from browser
-                    </button>
-                  </div>
-                </>
-              )}
+              <button
+                className={
+                  tab === "editor" && view === "preview" ? "active" : ""
+                }
+                onClick={() => {
+                  setTab("editor");
+                  setView("preview");
+                }}
+              >
+                <Eye size={15} /> Preview
+              </button>
             </div>
-          </div>
-        </div>
-        <div className="workspace-nav">
-          <div className="nav-tabs">
-            <button
-              className={
-                tab === "editor" && !(isPhone && view === "preview")
-                  ? "active"
-                  : ""
-              }
-              onClick={() => {
-                setTab("editor");
-                if (isPhone) setView("editor");
-                else if (view === "preview") setView("split");
-              }}
-            >
-              <Code2 size={16} /> Editor
-            </button>
-            <button
-              className={tab === "design" ? "active" : ""}
-              onClick={() => setTab("design")}
-            >
-              <Palette size={16} /> Design{" "}
-              <span className="new-badge">{themes.length} themes</span>
-            </button>
-            <button
-              className={
-                "mobile-preview-tab " +
-                (tab === "editor" && view === "preview" ? "active" : "")
-              }
-              onClick={() => {
-                setTab("editor");
-                setView("preview");
-              }}
-            >
-              <Eye size={16} />
-              Preview
-            </button>
-          </div>
-          <div className="view-switch">
-            <button
-              title="Editor only"
-              aria-label="Editor only"
-              className={view === "editor" ? "active" : ""}
-              onClick={() => {
-                setTab("editor");
-                setView("editor");
-              }}
-            >
-              <Code2 size={15} />
-            </button>
-            <button
-              title="Split view"
-              aria-label="Split view"
-              className={view === "split" ? "active" : ""}
-              onClick={() => {
-                setTab("editor");
-                setView("split");
-              }}
-            >
-              <Columns2 size={15} />
-              <span>Split view</span>
-            </button>
-            <button
-              title="Preview only"
-              aria-label="Preview only"
-              className={view === "preview" ? "active" : ""}
-              onClick={() => {
-                setTab("editor");
-                setView("preview");
-              }}
-            >
-              <Eye size={15} />
-            </button>
-          </div>
-        </div>
         <div
           className={
             "work-area view-" + view + (tab === "design" ? " design-open" : "")
@@ -1508,14 +1870,6 @@ function App() {
                   } as React.CSSProperties
                 }
               >
-                <div className="panel-label">
-                  <span>
-                    <Code2 size={14} /> MARKDOWN
-                  </span>
-                  <span className="panel-label-right">
-                    UTF-8 <span className="tiny-dot" />
-                  </span>
-                </div>
                 <div className="editor-toolbar">
                   <div>
                     {iconButton(
@@ -1590,6 +1944,15 @@ function App() {
                     extensions={[
                       markdown(),
                       EditorView.lineWrapping,
+                      EditorView.domEventHandlers({
+                        paste: (event) => {
+                          const pasted =
+                            event.clipboardData?.getData("text/plain") ?? "";
+                          if (pasted.includes("#") || !doc.source.trim()) {
+                            pendingPasteSyncRef.current = true;
+                          }
+                        },
+                      }),
                       EditorView.editorAttributes.of({
                         "aria-label": "Markdown editing area",
                       }),
@@ -1604,9 +1967,7 @@ function App() {
                       autocompletion: false,
                       searchKeymap: true,
                     }}
-                    onChange={(v) => {
-                      if (v !== doc.source) update({ source: v });
-                    }}
+                    onChange={handleSourceChange}
                   />
                   {!doc.source && (
                     <div className="empty-hint">
@@ -1621,16 +1982,6 @@ function App() {
                       </p>
                     </div>
                   )}
-                </div>
-                <div className="editor-footer">
-                  <span>
-                    Markdown <ChevronDown size={11} />
-                  </span>
-                  <span>
-                    {doc.source.length.toLocaleString()} characters{" "}
-                    <span className="dot">·</span>{" "}
-                    {doc.source.split("\n").length} lines
-                  </span>
                 </div>
               </section>
             )
@@ -1662,17 +2013,6 @@ function App() {
           )}
           {(view !== "editor" || tab === "design") && (
             <section className="preview-panel">
-              <div className="panel-label">
-                <span>
-                  <Eye size={14} /> LIVE PREVIEW <span className="live-dot" />
-                </span>
-                <span className="preview-label-right">
-                  <span>Auto-updating</span>
-                  {iconButton(Maximize2, "Toggle full preview", () =>
-                    setView(view === "preview" ? "split" : "preview"),
-                  )}
-                </span>
-              </div>
               <div className="preview-toolbar">
                 <button
                   className="theme-selector"
@@ -1693,13 +2033,29 @@ function App() {
                     ? "2 columns"
                     : `${settings.margin} mm`}
                 </span>
-                <button
-                  className="preview-settings"
-                  title="Document settings"
-                  onClick={() => setTab(tab === "design" ? "editor" : "design")}
-                >
-                  <Settings2 size={16} />
-                </button>
+                <div className="preview-toolbar-actions">
+                  <button
+                    type="button"
+                    className={"sync-toggle " + (scrollSync ? "active" : "")}
+                    aria-pressed={scrollSync}
+                    title={
+                      scrollSync ? "Scroll sync enabled" : "Enable scroll sync"
+                    }
+                    onClick={() => setScrollSync((s) => !s)}
+                  >
+                    <Link2 size={14} />
+                    <span>Sync</span>
+                  </button>
+                  <button
+                    className="preview-settings"
+                    title="Document settings"
+                    onClick={() =>
+                      setTab(tab === "design" ? "editor" : "design")
+                    }
+                  >
+                    <Settings2 size={16} />
+                  </button>
+                </div>
               </div>
               <div
                 className="preview-scroll"
@@ -1791,78 +2147,93 @@ function App() {
                   page breaks
                 </div>
               </div>
-              <div className="preview-footer">
-                <button
-                  onClick={() => setModal("validation")}
-                  className={
-                    warnings.length ? "warning-status" : "ready-status"
-                  }
-                >
-                  {warnings.length ? (
-                    <AlertTriangle size={13} />
-                  ) : (
-                    <CheckCircle2 size={13} />
-                  )}{" "}
-                  {warnings.length
-                    ? `${warnings.length} checks to review`
-                    : "Basic checks passed"}
-                </button>
-                <div className="zoom-controls">
-                  {iconButton(Minus, "Zoom out", () => {
-                    setFitPreview(false);
-                    setZoom((z) => Math.max(15, z - 10));
-                  })}
-                  <button
-                    className="zoom-label"
-                    onClick={() => {
-                      setFitPreview(false);
-                      setZoom(100);
-                    }}
-                    title="Actual size (100%)"
-                  >
-                    {zoom}%
-                  </button>
-                  {iconButton(Plus, "Zoom in", () => {
-                    setFitPreview(false);
-                    setZoom((z) => Math.min(160, z + 10));
-                  })}
-                  <i />
-                  <button
-                    className={"fit-width " + (fitPreview ? "active" : "")}
-                    title="Fit to width"
-                    aria-label="Fit to width"
-                    aria-pressed={fitPreview}
-                    onClick={() => setFitPreview(true)}
-                  >
-                    <Maximize2 size={14} />
-                    <span>Fit</span>
-                  </button>
-                </div>
-              </div>
             </section>
           )}
         </div>
         <footer className="statusbar">
-          <div>
-            <span className="green-dot" />
-            <span>
-              {settings.columns === 2
-                ? "Two-column layout"
-                : "All good. Keep creating."}
-              {settings.customCSS && settings.cssEnabled ? " · Custom CSS" : ""}
+          <div className="statusbar-left">
+            <span className="save-state">
+              <span className="green-dot" />
+              {saved
+                ? "All changes saved"
+                : workspace.status === "temporary"
+                  ? "Temporary session"
+                  : workspace.status === "error"
+                    ? "Not saved"
+                    : "Saving…"}
             </span>
-            <button onClick={() => setModal("stats")}>
+            <span className="dot">·</span>
+            <span>{words.toLocaleString()} words</span>
+            <span className="dot">·</span>
+            <span>{reading} min read</span>
+            <span className="dot">·</span>
+            <span>{doc.source.split("\n").length} lines</span>
+            {settings.customCSS && settings.cssEnabled && (
+              <>
+                <span className="dot">·</span>
+                <span>Custom CSS</span>
+              </>
+            )}
+            <button
+              className="status-stats-btn"
+              onClick={() => setModal("stats")}
+            >
               Document statistics <ArrowUpRight size={11} />
             </button>
+            <button
+              onClick={() => setModal("validation")}
+              className={warnings.length ? "warning-status" : "ready-status"}
+            >
+              {warnings.length ? (
+                <AlertTriangle size={12} />
+              ) : (
+                <CheckCircle2 size={12} />
+              )}{" "}
+              {warnings.length
+                ? `${warnings.length} checks to review`
+                : "Basic checks passed"}
+            </button>
           </div>
-          <button
-            aria-label="Help and keyboard shortcuts"
-            onClick={() => setModal("help")}
-          >
-            <Keyboard size={14} />
-            <span>Keyboard shortcuts</span>
-            <kbd>?</kbd>
-          </button>
+          <div className="statusbar-right">
+            <div className="zoom-controls">
+              {iconButton(Minus, "Zoom out", () => {
+                setFitPreview(false);
+                setZoom((z) => Math.max(15, z - 10));
+              })}
+              <button
+                className="zoom-label"
+                onClick={() => {
+                  setFitPreview(false);
+                  setZoom(100);
+                }}
+                title="Actual size (100%)"
+              >
+                {zoom}%
+              </button>
+              {iconButton(Plus, "Zoom in", () => {
+                setFitPreview(false);
+                setZoom((z) => Math.min(160, z + 10));
+              })}
+              <i />
+              <button
+                className={"fit-width " + (fitPreview ? "active" : "")}
+                title="Fit to width"
+                aria-label="Fit to width"
+                aria-pressed={fitPreview}
+                onClick={() => setFitPreview(true)}
+              >
+                <Maximize2 size={13} />
+                <span>Fit</span>
+              </button>
+            </div>
+            <button
+              aria-label="Help and keyboard shortcuts"
+              onClick={() => setModal("help")}
+            >
+              <Keyboard size={14} />
+              <kbd>?</kbd>
+            </button>
+          </div>
         </footer>
           </>
         )}
@@ -1886,8 +2257,24 @@ function App() {
         <div className="toast" role="status">
           <CheckCircle2 size={18} />
           <span>{toast}</span>
+          {toastAction && (
+            <button
+              className="toast-action"
+              onClick={() => {
+                const action = toastAction.onClick;
+                setToast("");
+                setToastAction(null);
+                action();
+              }}
+            >
+              {toastAction.label}
+            </button>
+          )}
           <button
-            onClick={() => setToast("")}
+            onClick={() => {
+              setToast("");
+              setToastAction(null);
+            }}
             aria-label="Dismiss notification"
           >
             <X size={15} />
@@ -1957,7 +2344,7 @@ function App() {
                   onSubmit={(e) => {
                     e.preventDefault();
                     if (rename.trim()) {
-                      update({ name: rename.trim() });
+                      update({ name: rename.trim(), isManuallyRenamed: true });
                       setModal("");
                     }
                   }}
@@ -2029,15 +2416,16 @@ function App() {
                 </p>
                 <div className="shortcut-list">
                   {[
-                    ["Command palette", "⌘ / Ctrl + K"],
-                    ["New document", "⌘ / Ctrl + Alt + N"],
-                    ["Save Markdown", "⌘ / Ctrl + S"],
-                    ["Export PDF", "⌘ / Ctrl + Shift + E"],
-                    ["Bold", "⌘ / Ctrl + B"],
-                    ["Italic", "⌘ / Ctrl + I"],
-                    ["Find & replace", "⌘ / Ctrl + F"],
-                    ["Undo", "⌘ / Ctrl + Z"],
-                    ["Redo", "⌘ / Ctrl + Shift + Z"],
+                    ["Command palette", formatShortcut("⌘ + K", "Ctrl + K", isApple)],
+                    ["New document", formatShortcut("⌘ + ⌥ + N", "Ctrl + Alt + N", isApple)],
+                    ["Focus preview toggle", formatShortcut("⌘ + ⇧ + P", "Ctrl + Shift + P", isApple)],
+                    ["Save Markdown", formatShortcut("⌘ + S", "Ctrl + S", isApple)],
+                    ["Export PDF", formatShortcut("⌘ + ⇧ + E", "Ctrl + Shift + E", isApple)],
+                    ["Bold", formatShortcut("⌘ + B", "Ctrl + B", isApple)],
+                    ["Italic", formatShortcut("⌘ + I", "Ctrl + I", isApple)],
+                    ["Find & replace", formatShortcut("⌘ + F", "Ctrl + F", isApple)],
+                    ["Undo", formatShortcut("⌘ + Z", "Ctrl + Z", isApple)],
+                    ["Redo", formatShortcut("⌘ + ⇧ + Z", "Ctrl + Shift + Z", isApple)],
                   ].map(([a, b]) => (
                     <div key={a}>
                       <span>{a}</span>

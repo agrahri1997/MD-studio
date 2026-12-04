@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ForgeFlow AI Workspace Tools Hub Styles
+   ForgeGrow AI Workspace Tools Hub Styles
    ========================================================================== */
 
 .hub-container {
@@ -196,12 +196,18 @@
    -------------------------------------------------------------------------- */
 .hub-tools-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
 }
 
+@media (max-width: 760px) {
+  .hub-tools-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .hub-tool-card {
-  border-radius: 12px;
+  border-radius: 14px;
   border: 1px solid var(--line);
   background: var(--surface);
   padding: 24px;
@@ -209,20 +215,14 @@
   flex-direction: column;
   gap: 16px;
   position: relative;
-  transition: box-shadow 0.2s, transform 0.2s, border-color 0.2s;
+  height: 100%;
+  transition: box-shadow 0.25s cubic-bezier(0.32, 0.72, 0, 1), transform 0.25s cubic-bezier(0.32, 0.72, 0, 1), border-color 0.25s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .hub-tool-active {
   background: var(--bg);
-  border-color: #ccd9c5;
-  box-shadow: 0 8px 30px rgba(53, 115, 92, 0.08);
-  grid-column: span 2;
-}
-
-@media (max-width: 860px) {
-  .hub-tool-active {
-    grid-column: span 1;
-  }
+  border-color: var(--line);
+  box-shadow: 0 8px 30px rgba(20, 40, 29, 0.08);
 }
 
 .hub-tool-active:hover {

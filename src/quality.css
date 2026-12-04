@@ -1,14 +1,14 @@
 /* Accessible studio tokens; document themes remain independently styled. */
 :root {
-  --ui-muted: #52634c;
-  --ui-accent: #286044;
-  --ui-subtle: #5d6b56;
+  --ui-muted: #5d554b;
+  --ui-accent: #14281d;
+  --ui-subtle: #6e655a;
   color: var(--text);
 }
 [data-theme="dark"] {
-  --ui-muted: #b6c8ac;
-  --ui-accent: #b0d5ab;
-  --ui-subtle: #adc09f;
+  --ui-muted: #b4aaa0;
+  --ui-accent: #ff825b;
+  --ui-subtle: #a1978d;
   color: var(--text);
 }
 .app {
@@ -158,10 +158,10 @@
   color: var(--ui-muted) !important;
 }
 .app .cm-editor :is(.ͼb, .ͼc, .ͼd, .ͼ6) {
-  color: #45613c !important;
+  color: #3d5b49 !important;
 }
 [data-theme="dark"] .app .cm-editor :is(.ͼb, .ͼc, .ͼd, .ͼ6) {
-  color: #bedcaf !important;
+  color: #f3c49d !important;
 }
 .app .cm-editor .cm-activeLine {
   background: color-mix(in srgb, var(--hover) 55%, transparent) !important;
@@ -202,8 +202,8 @@
   border-color: var(--line);
 }
 [data-theme="dark"] .app .side-tabs button span {
-  color: #d5e6c9;
-  background: #344a2a;
+  color: #f3ede4;
+  background: #332b24;
 }
 [data-theme="dark"] .app .beta {
   color: #4b5c40;
@@ -235,7 +235,7 @@
   color: #fff;
 }
 [data-theme="dark"] .app .btn.primary {
-  color: #142316;
+  color: #171310;
 }
 .app .dropdown .danger {
   color: #923f38 !important;
@@ -598,18 +598,27 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  min-height: 53px;
-  padding: 0 25px;
+  min-height: 48px;
+  padding: 0 20px;
   border-bottom: 1px solid var(--line);
+  background: var(--bg);
   flex-shrink: 0;
-  gap: 15px;
+  gap: 14px;
 }
-.focus-toolbar > span {
+.focus-doc-meta {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
   min-width: 0;
+  flex: 1;
+}
+.focus-doc-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .focus-toolbar small {
   font-size: 10px;
@@ -617,25 +626,67 @@
   background: var(--side);
   border: 1px solid var(--line);
   border-radius: 4px;
-  padding: 3px 5px;
+  padding: 2px 6px;
+  flex-shrink: 0;
 }
-.focus-toolbar button {
+.focus-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  background: var(--side);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 2px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.focus-mode-switch button {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 5px;
   font-size: 11px;
-  min-height: 34px;
+  color: var(--ui-muted);
+  gap: 5px;
+}
+.focus-mode-switch button.active {
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(23, 19, 16, 0.08);
+}
+.focus-shortcut-kbd {
+  margin: 0 4px 0 2px;
+}
+.focus-exit-btn {
+  font-size: 11px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--side);
   white-space: nowrap;
 }
+.focus-exit-btn:hover {
+  background: var(--hover);
+}
 .focus-toolbar kbd {
-  font: 9px "DM Sans";
+  font-size: 10px;
   border: 1px solid var(--line);
-  padding: 2px 4px;
+  padding: 1px 5px;
   border-radius: 3px;
 }
 .focus-mode .sidebar,
 .focus-mode .sidebar-scrim,
-.focus-mode .topbar,
-.focus-mode .document-header,
-.focus-mode .workspace-nav {
+.focus-mode .studio-header,
+.focus-mode .mobile-nav-strip,
+.focus-mode .statusbar {
   display: none !important;
+}
+.focus-mode .view-preview .preview-scroll {
+  padding: 28px 32px;
+}
+.focus-mode .view-preview .paper-scale {
+  max-width: 820px;
+  margin: 0 auto;
 }
 .focus-mode .editor-toolbar {
   justify-content: center;
@@ -653,7 +704,7 @@
 .focus-mode .editor-scroll .cm-gutters {
   min-width: 48px;
 }
-.focus-mode .editor-panel {
+.focus-mode .view-editor .editor-panel {
   width: 100% !important;
 }
 .focus-mode .cm-activeLine {
@@ -672,21 +723,20 @@
   color: var(--text);
 }
 @media (max-width: 1100px) {
-  .quick-command > span {
+  .studio-header {
+    padding: 0 12px;
+  }
+  .studio-doc-title {
+    max-width: 32vw;
+  }
+  .local-first-pill > span {
     display: none;
   }
-  .quick-command {
-    min-width: 35px;
-    min-height: 35px;
-  }
-  .quick-command kbd {
+  .preview-button > span {
     display: none;
   }
-  .app .topbar-right {
-    gap: 7px;
-  }
-  .app .breadcrumb-title {
-    max-width: 50vw;
+  .view-switch button > span {
+    display: none;
   }
   .storage-banner {
     flex-wrap: wrap;
@@ -706,27 +756,25 @@
   }
 }
 @media (max-width: 600px) {
-  .app .title-row h1 {
-    font-size: 19px;
-  }
-  .history-action,
-  .focus-action {
-    display: none;
-  }
-  .app .topbar-right {
+  .studio-header {
+    padding: 0 10px;
     gap: 6px;
   }
-  .app .breadcrumb-title {
-    max-width: calc(100vw - 130px);
+  .breadcrumb-root-btn,
+  .breadcrumb-sep,
+  .focus-action,
+  .preview-button,
+  .view-switch,
+  .design-nav-btn,
+  .local-first-pill > span {
+    display: none !important;
   }
-  .app .quick-command {
-    padding: 6px;
+  .studio-doc-title {
+    max-width: calc(100vw - 190px);
+    font-size: 15px;
   }
-  .app .header-actions .btn {
-    min-height: 39px;
-  }
-  .app .nav-tabs > button {
-    font-size: 12px;
+  .mobile-nav-strip {
+    display: flex;
   }
   .app .cm-editor {
     font-size: 12px !important;
@@ -737,16 +785,8 @@
   .app .theme-card > span {
     font-size: 10px;
   }
-  .app .panel-label {
-    font-size: 9px;
-  }
-  .app .preview-footer {
-    gap: 5px;
-  }
-  .app .preview-footer .ready-status,
-  .app .preview-footer .warning-status {
-    font-size: 9px;
-    max-width: 44%;
+  .statusbar-left > *:not(.save-state) {
+    display: none;
   }
   .workflow-eyebrow {
     font-size: 9px;
@@ -837,19 +877,20 @@
     font-size: 10px;
   }
   .focus-toolbar {
-    padding: 0 14px;
+    padding: 0 12px;
+    gap: 8px;
   }
-  .focus-toolbar > span {
-    font-size: 11px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .focus-doc-name {
+    font-size: 12px;
   }
   .focus-toolbar small,
-  .focus-toolbar kbd {
+  .focus-mode-switch .focus-shortcut-kbd,
+  .focus-exit-btn kbd,
+  .focus-exit-btn span {
     display: none;
   }
-  .focus-toolbar button {
-    font-size: 11px;
+  .focus-mode-switch button {
+    padding: 0 7px;
   }
   .focus-mode .editor-scroll .cm-content {
     padding-top: 22px !important;

@@ -262,16 +262,8 @@
   .document-main b {
     max-width: 141px;
   }
-  .document-header {
-    padding: 24px 21px;
-  }
-  .title-row h1 {
-    font-size: 20px;
-  }
-  .preview-button {
-    display: none;
-  }
   .editor-toolbar {
+    height: 36px;
     padding: 0 8px;
   }
   .editor-toolbar .icon-btn {
@@ -281,14 +273,12 @@
     margin: 0 3px;
   }
   .preview-toolbar {
+    height: 36px;
     padding: 0 13px;
     gap: 7px;
   }
-  .panel-label {
-    padding: 0 15px;
-  }
   .paper-spec {
-    font-size: 8px;
+    font-size: 9px;
   }
   .preview-scroll {
     padding: 22px 17px;
@@ -299,20 +289,11 @@
   .design-scroll {
     padding: 20px 17px;
   }
-  .header-actions .btn {
-    padding: 0 11px;
-  }
   .theme-selector {
     max-width: 200px;
   }
-  .md-badge {
-    display: none;
-  }
   .document-list .doc-more {
     right: 0;
-  }
-  .workspace-nav {
-    padding: 0 22px;
   }
 }
 /* Tablets use a drawer, rather than sacrificing working space to a sidebar. */
@@ -682,98 +663,10 @@
   .app {
     height: 100dvh;
   }
-  .topbar {
-    height: 49px;
-    padding: 0 13px;
-  }
-  .breadcrumb {
-    font-size: 10px;
-    gap: 6px;
-    flex: 1;
-  }
-  .breadcrumb-title {
-    max-width: 64vw;
-  }
-  .breadcrumb-root,
-  .breadcrumb > svg,
-  .local-badge {
-    display: none;
-  }
-  .topbar-right {
-    padding-left: 8px;
-  }
-  .topbar .icon-btn {
-    min-width: 33px;
-    min-height: 36px;
-  }
-  .avatar {
-    height: 28px;
-    width: 28px;
-  }
-  .document-header {
-    padding: 17px 17px 19px;
-    gap: 8px;
-  }
-  .title-row {
-    gap: 4px;
-  }
-  .title-row h1 {
-    font-size: 19px;
-    max-width: calc(100vw - 100px);
-    letter-spacing: -0.55px;
-  }
-  .title-more,
-  .md-badge {
-    display: none;
-  }
-  .subtitle {
-    font-size: 10px;
-    gap: 6px;
-    margin-top: 7px;
-    flex-wrap: wrap;
-    row-gap: 2px;
-  }
-  .subtitle > span:last-child {
-    white-space: nowrap;
-  }
-  .save-state {
-    gap: 4px;
-  }
-  .header-actions .btn.primary {
-    min-width: 39px;
-    min-height: 39px;
-    padding: 8px;
-    border-radius: 7px;
-  }
-  .header-actions .btn.primary > span,
-  .header-actions .btn.primary > .lucide-chevron-down {
-    display: none;
-  }
-  .header-actions {
-    gap: 0;
-  }
-  .workspace-nav {
-    height: 45px;
-    padding: 0 17px;
-  }
-  .nav-tabs {
-    gap: 26px;
-    width: 100%;
-    justify-content: flex-start;
-  }
-  .nav-tabs > button {
-    font-size: 12px;
-    gap: 7px;
-    padding: 0 0 10px;
-  }
-  .new-badge {
-    display: none;
-  }
-  .mobile-preview-tab {
-    display: inline-flex;
-  }
-  .view-switch {
-    display: none;
+  .studio-header {
+    height: 46px;
+    min-height: 46px;
+    padding: 0 10px;
   }
   .work-area.view-split .editor-panel {
     width: 100% !important;
@@ -790,15 +683,8 @@
   .design-open .preview-panel {
     display: none;
   }
-  .panel-label {
-    height: 36px;
-    min-height: 36px;
-    padding: 0 17px;
-    font-size: 9px;
-    letter-spacing: 1px;
-  }
-  .panel-label-right {
-    font-size: 8px;
+  .sync-toggle > span {
+    display: none;
   }
   .editor-toolbar {
     height: 43px;
@@ -856,20 +742,11 @@
   }
   .statusbar {
     height: 28px;
-    padding: 0 14px;
-    font-size: 8px;
+    padding: 0 10px;
+    font-size: 10px;
   }
-  .statusbar > div > button,
-  .statusbar > button > span,
   .statusbar kbd {
     display: none;
-  }
-  .statusbar > button {
-    min-width: 29px;
-    min-height: 27px;
-  }
-  .statusbar > div {
-    max-width: calc(100% - 35px);
   }
   .preview-toolbar {
     height: 42px;
@@ -1214,10 +1091,11 @@
   }
   .toast {
     bottom: 40px;
+    right: 14px;
+    left: 14px;
     font-size: 12px;
     padding: 12px 14px;
-    width: calc(100vw - 28px);
-    max-width: 470px;
+    max-width: none;
     line-height: 1.5;
   }
   .toast button {

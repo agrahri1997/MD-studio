@@ -10,11 +10,74 @@ let browser,
 const clients = new Map();
 const WINDOW = 60000,
   LIMIT = 60;
-const fonts = readFileSync("public/fonts/fonts.css", "utf8").replace(
-  /url\((\/fonts\/[^)]+)\)/g,
-  (_, p) =>
-    `url(data:font/ttf;base64,${readFileSync("public" + p).toString("base64")})`,
-);
+
+const ALLOWED_CORS_ORIGINS = new Set([
+  "https://md.forgeflowai.in",
+  "https://md.forgegrowai.com",
+  "https://forgegrowai.com",
+  "https://www.forgegrowai.com",
+]);
+
+function isAllowedOrigin(origin) {
+  if (!origin) return false;
+  if (ALLOWED_CORS_ORIGINS.has(origin)) return true;
+  return /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+}
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && isAllowedOrigin(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  }
+  if (req.method === "OPTIONS") {
+    res.status(204).end();
+    return;
+  }
+  next();
+});
+
+const rawFontsCss = readFileSync("public/fonts/fonts.css", "utf8");
+const fontFaceBlocks = rawFontsCss
+  .split(/(?=@font-face\s*\{)/g)
+  .map((block) => block.trim())
+  .filter(Boolean)
+  .map((block) => ({
+    css: block.replace(
+      /url\((\/fonts\/[^)]+)\)/g,
+      (_, p) =>
+        `url(data:font/ttf;base64,${readFileSync("public" + p).toString("base64")})`,
+    ),
+    family:
+      block.match(/font-family:\s*['"]?([^'";]+)['"]?/i)?.[1] ?? "",
+  }));
+
+const INDIC_FONT_RANGES = [
+  { family: "Noto Sans Devanagari", regex: /[\u0900-\u097F]/ },
+  { family: "Noto Sans Bengali", regex: /[\u0980-\u09FF]/ },
+  { family: "Noto Sans Gurmukhi", regex: /[\u0A00-\u0A7F]/ },
+  { family: "Noto Sans Gujarati", regex: /[\u0A80-\u0AFF]/ },
+  { family: "Noto Sans Oriya", regex: /[\u0B00-\u0B7F]/ },
+  { family: "Noto Sans Tamil", regex: /[\u0B80-\u0BFF]/ },
+  { family: "Noto Sans Telugu", regex: /[\u0C00-\u0C7F]/ },
+  { family: "Noto Sans Kannada", regex: /[\u0C80-\u0CFF]/ },
+  { family: "Noto Sans Malayalam", regex: /[\u0D00-\u0D7F]/ },
+];
+
+function selectEmbeddedFonts(htmlContent) {
+  const neededFamilies = new Set(["DM Sans", "IBM Plex Mono", "Manrope"]);
+  for (const rule of INDIC_FONT_RANGES) {
+    if (rule.regex.test(htmlContent)) {
+      neededFamilies.add(rule.family);
+    }
+  }
+  return fontFaceBlocks
+    .filter((b) => neededFamilies.has(b.family))
+    .map((b) => b.css)
+    .join("\n");
+}
 async function getBrowser() {
   if (browser?.isConnected()) return browser;
   if (!launchPromise)
@@ -111,11 +174,18 @@ app.post("/api/pdf", async (req, res) => {
     await context.route("**/*", (r) => r.abort());
     const page = await context.newPage();
     await page.emulateMedia({ media: "print" });
+    const embeddedFonts = selectEmbeddedFonts(body.html);
     await page.setContent(
-      `<html><head><meta charset="utf-8"><style>${fonts}\n${body.css.replace(/<\/style/gi, "\\3c /style")}</style></head><body>${body.html}</body></html>`,
+      `<html><head><meta charset="utf-8"><style>${embeddedFonts}\n${body.css.replace(/<\/style/gi, "\\3c /style")}</style></head><body>${body.html}</body></html>`,
       { waitUntil: "load", timeout: 25000 },
     );
-    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(
+      () =>
+        Promise.race([
+          document.fonts.ready,
+          new Promise((resolve) => setTimeout(resolve, 3000)),
+        ]),
+    );
     await page.evaluate(() => {
       document.querySelectorAll("details").forEach((el) => (el.open = true));
     });
