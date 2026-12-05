@@ -51,6 +51,10 @@ function isAllowedOrigin(origin) {
 }
 
 app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
   const origin = req.headers.origin;
   if (origin && isAllowedOrigin(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
@@ -131,6 +135,19 @@ const safe = (s) =>
         c
       ],
   );
+function sanitizePdfHtml(rawHtml) {
+  return String(rawHtml || "")
+    .replace(/<(script|iframe|object|embed|style|link|meta|base|form)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/<(script|iframe|object|embed|style|link|meta|base|form)\b[^>]*\/?>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/(href|src|xlink:href)\s*=\s*(["'])\s*(?:javascript:|vbscript:|data:text\/html|data:image\/svg\+xml)[^"']*\2/gi, '$1=$2#$2');
+}
+function sanitizePdfCss(rawCss) {
+  return String(rawCss || "")
+    .replace(/<\/style/gi, "\\3c /style")
+    .replace(/@import\b[^;]*(?:;|$)/gi, "")
+    .replace(/(?:url|image-set|expression)\s*\([^)]*\)/gi, "none");
+}
 app.get("/api/health", (_, res) =>
   res.json({ status: "ok", activeJobs: active }),
 );
@@ -212,8 +229,10 @@ app.post("/api/pdf", async (req, res) => {
     const page = await context.newPage();
     await page.emulateMedia({ media: "print" });
     const embeddedFonts = selectEmbeddedFonts(body.html);
+    const safeHtml = sanitizePdfHtml(body.html);
+    const safeCss = sanitizePdfCss(body.css);
     await page.setContent(
-      `<html><head><meta charset="utf-8"><style>${embeddedFonts}\n${body.css.replace(/<\/style/gi, "\\3c /style")}</style></head><body>${body.html}</body></html>`,
+      `<html><head><meta charset="utf-8"><style>${embeddedFonts}\n${safeCss}</style></head><body>${safeHtml}</body></html>`,
       { waitUntil: "load", timeout: 25000 },
     );
     await page.evaluate(

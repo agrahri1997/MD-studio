@@ -79,20 +79,11 @@ export const WorkspaceHome: React.FC<WorkspaceHomeProps> = ({
             <div className="hub-tool-card hub-tool-active">
               <div className="hub-tool-top">
                 <div className="hub-tool-icon-wrap">
-                  <svg
-                    className="brand-logo-svg"
-                    viewBox="0 0 32 32"
-                    width="44"
-                    height="44"
-                    aria-hidden="true"
-                  >
-                    <rect width="32" height="32" rx="8" fill="#14281D" />
-                    <path
-                      d="M7.5 22.5V9.5h3.1l5.4 7.4 5.4-7.4h3.1v13h-3.1v-7.9l-4.2 5.7h-2.4l-4.2-5.7v7.9H7.5z"
-                      fill="#FAF7F1"
-                    />
-                    <circle cx="24.5" cy="7.5" r="2.5" fill="#F04E23" />
-                  </svg>
+                  <img
+                    src="/md-icon.png"
+                    alt="MD Studio"
+                    className="hub-tool-icon-img"
+                  />
                 </div>
                 <div className="hub-tool-meta">
                   <span className="hub-status-pill hub-status-active">
